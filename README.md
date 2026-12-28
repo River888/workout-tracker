@@ -260,6 +260,24 @@ Each exercise has a tracking type (set in the routine editor):
   all rounds (e.g. 3 × 3 min work / 1 min rest), beeping between phases so you
   never touch the screen.
 
+## Rest timer
+
+Logging a set starts the rest as a **bar above the tab bar**, so you can keep
+logging, editing, swapping or reordering while it counts down. Tap the time for
+the full-screen view, and the arrow there (or Android's back button) to go back.
+Rests remember which one you last used (`set_timerMin`). Work phases (planks,
+boxing rounds) always start full screen.
+
+- **It runs off the clock.** Each phase stores the time it ends, and what's left
+  is always worked out from that. Phones pause the page while the screen is off,
+  so on waking the timer catches up, through several rounds if need be.
+- If a timer ran out while you were away there's no late beep; it tells you how
+  long ago it finished. A web app can't beep while the phone is asleep.
+- The running timer is saved under its own `restTimer` key, so it survives the
+  app being closed mid-rest. The key is removed when no timer is running.
+- It's drawn in `#timerRoot`, outside `#app`, so a countdown that ends never
+  re-renders the workout and loses a weight you'd dialled in.
+
 ## Set types
 
 Tap a **set number**, in a workout or in History, to mark the set. The type is an

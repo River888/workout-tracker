@@ -48,7 +48,7 @@
     --r-lg: 22px; --r: 16px; --r-sm: 12px; --r-xs: 10px;
     --ease: cubic-bezier(.32,.72,0,1);
     --safe-b: env(safe-area-inset-bottom, 0px); --safe-t: env(safe-area-inset-top, 0px);
-    --nav-h: calc(58px + var(--safe-b));
+    --nav-h: calc(58px + var(--safe-b)); --dock: 0px;   /* --dock: height of the minimised timer, when shown */
   }
   :root[data-theme="dark"] {
     color-scheme: dark;                 /* native dark select dropdowns, scrollbars, caret */
@@ -64,7 +64,7 @@
     --float: 0 12px 36px rgba(0,0,0,0.55);
   }
   html, body { background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif; }
-  body { max-width: 520px; margin: 0 auto; padding-bottom: calc(var(--nav-h) + 20px); min-height: 100vh; min-height: 100dvh; -webkit-text-size-adjust: 100%; font-size: 15px; line-height: 1.4; }
+  body { max-width: 520px; margin: 0 auto; padding-bottom: calc(var(--nav-h) + var(--dock) + 20px); min-height: 100vh; min-height: 100dvh; -webkit-text-size-adjust: 100%; font-size: 15px; line-height: 1.4; }
   button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; line-height: 1.25; }
   input, select, textarea { font-family: inherit; font-size: 16px; color: inherit; }
   select { cursor: pointer; }
@@ -354,7 +354,20 @@
   .timer-controls .btn { flex: 1; min-height: 54px; font-size: 16px; }
   .timer-add { margin-top: 10px; width: 100%; max-width: 320px; min-height: 54px; }
   .timer-overlay .btn:not(.primary) { background: var(--card); }
+  .timer-min { position: absolute; top: calc(var(--safe-t) + 10px); left: 12px; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; color: var(--muted); }
   .timer-stop { margin-top: 8px; color: var(--danger); font-size: 15px; font-weight: 600; min-height: 44px; padding: 0 20px; }
+
+  /* minimised: docked on top of the tab bar */
+  body.timing { --dock: 60px; }
+  .timer-bar { position: fixed; bottom: var(--nav-h); left: 50%; transform: translateX(-50%); width: 100%; max-width: 520px; height: 60px; z-index: 31; display: flex; align-items: center; gap: 6px; padding: 3px 10px 0 0; background: var(--card); border-top: 1px solid var(--line); }
+  .tb-track { position: absolute; top: -1px; left: 0; right: 0; height: 3px; background: var(--fill2); }
+  .tb-track i { display: block; height: 100%; transform-origin: left; transition: transform 1s linear; }
+  .tb-main { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; gap: 10px; padding-left: 16px; text-align: left; }
+  .tb-main .t { font-size: 24px; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+  .tb-main .timer-lbl { margin: 0; min-height: 0; flex: 1; min-width: 0; font-size: 13px; line-height: 1.25; color: var(--muted); text-align: left; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .tb-btn { height: 44px; margin: 0; min-height: 0; width: auto; padding: 0 11px; border-radius: var(--r-xs); background: var(--fill); font-size: 14px; font-weight: 600; white-space: nowrap; flex-shrink: 0; }
+  .tb-btn:active { background: var(--fill2); }
+  .tb-btn.primary { background: var(--ink); color: var(--on-ink); }
 
   /* ---- Tab bar ---- */
   .nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 520px; display: flex; padding: 0 8px var(--safe-b); z-index: 30; background: var(--bar); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-top: 1px solid var(--line); }
@@ -470,7 +483,7 @@
   .btn-pair { display: flex; gap: 10px; }
   .pad > .btn-pair .backup-btn { background: var(--card); }
 
-  .toast { position: fixed; pointer-events: none; bottom: calc(var(--nav-h) + 14px); left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--on-ink); padding: 12px 18px; border-radius: 14px; font-size: 14px; font-weight: 600; z-index: 130; width: max-content; max-width: min(360px, calc(100vw - 32px)); text-align: center; box-shadow: var(--float); animation: toastIn 0.28s var(--ease); }
+  .toast { position: fixed; pointer-events: none; bottom: calc(var(--nav-h) + var(--dock) + 14px); left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--on-ink); padding: 12px 18px; border-radius: 14px; font-size: 14px; font-weight: 600; z-index: 130; width: max-content; max-width: min(360px, calc(100vw - 32px)); text-align: center; box-shadow: var(--float); animation: toastIn 0.28s var(--ease); }
   @keyframes toastIn { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
   .storage-warn { margin: 0 12px 10px; padding: 12px 14px; background: var(--pr-soft); color: var(--pr); border-radius: var(--r-sm); font-size: 13px; line-height: 1.5; display: flex; gap: 9px; align-items: flex-start; }
   .storage-warn .ic-sm { margin-top: 1px; }
@@ -479,6 +492,7 @@
 </head>
 <body>
 <div id="app"></div>
+<div id="timerRoot"></div>
 <datalist id="exNames"></datalist>
 
 <script>
@@ -587,6 +601,10 @@ const DB = {
   set(key, val){
     if(storageOK){ try { localStorage.setItem(key, JSON.stringify(val)); } catch(e){} }
     else { memStore[key] = val; }
+  },
+  del(key){
+    if(storageOK){ try { localStorage.removeItem(key); } catch(e){} }
+    else { delete memStore[key]; }
   }
 };
 function uid(){ return 'r' + Date.now().toString(36) + Math.floor(Math.random()*1e4).toString(36); }
@@ -949,79 +967,155 @@ function beep(kind){
   if(navigator.vibrate) navigator.vibrate(kind==='work-start'?[120,80,120,80,200]:[200,100,200]);
 }
 function phaseAccent(kind){ return kind==='rest' ? 'var(--good)' : 'var(--accent)'; }
+// The timer runs off the clock: each phase has an end time and what's left is
+// always worked out from it. Phones suspend the page while the screen is off, so
+// counting ticks would lose that time. timerSync() catches up on waking, through
+// as many phases as have passed. It's also saved, so it survives the phone
+// closing the app mid-rest.
+//
+// It's drawn in #timerRoot, apart from #app, so a countdown that moves on or ends
+// never re-renders a workout, note or picker the user is in the middle of.
+const TIMER_LATE = 1500;      // ms: later than this, say when it ended instead of beeping
+let _timerEnded = null;       // finished while the page was hidden; reported on return
+function timerLeft(t){ return Math.max(0, Math.ceil((t.endAt - Date.now())/1000)); }
+function saveTimer(){ if(state.timer) DB.set('restTimer', state.timer); else DB.del('restTimer'); }
+function isFinalRest(t){ return t.idx===t.phases.length-1 && t.phases[t.idx].kind==='rest'; }
+function runTimer(){ clearInterval(timerInterval); timerInterval = setInterval(timerSync, 100); }
 // Run a queue of phases [{kind:'work'|'rest', label, seconds}]; auto-advances (hands-free).
-// `more` ({names, at}) is set when the set just logged finished its exercise, so
-// the timer can offer "Add set" — go back to that exercise with one more set.
-function startPhases(phases, onDone, more){
+// `more` ({names}) is set when the set just logged finished its exercise, so the
+// timer can offer "Add set" — go back to that exercise with one more set.
+// `doneMsg` is shown when the last phase ends. All of it has to survive JSON.
+function startPhases(phases, doneMsg, more){
   phases = (phases||[]).filter(p=>p && p.seconds>0);
-  if(!phases.length){ if(onDone) onDone(); return; }
-  clearInterval(timerInterval);
-  state.timer = { phases, idx:0, remaining: phases[0].seconds, total: phases[0].seconds, onDone: onDone||null, more: more||null };
-  render();
-  timerInterval = setInterval(timerTick, 1000);
+  dropTimer();
+  if(!phases.length){ render(); if(doneMsg) toast(doneMsg); return; }
+  const t = state.timer = {
+    phases, idx:0, total: phases[0].seconds, endAt: Date.now() + phases[0].seconds*1000,
+    doneMsg: doneMsg||'', more: more ? { names: more.names, day: state.day } : null, min: false
+  };
+  if(isFinalRest(t)) t.min = getSetting('timerMin', true);
+  saveTimer(); runTimer(); render();
 }
-function timerTick(){
+function timerSync(){
   const t = state.timer; if(!t) return;
-  t.remaining--;
-  if(t.remaining<=0){
-    if(t.idx < t.phases.length-1){
-      t.idx++;
-      const ph = t.phases[t.idx];
-      beep(ph.kind==='work' ? 'work-start' : 'rest');
-      t.remaining = ph.seconds; t.total = ph.seconds;
-      render();
-    } else {
-      clearInterval(timerInterval);
-      beep('rest');
-      const cb = t.onDone; state.timer = null; render();
-      if(cb){ try{ cb(); }catch(e){} }
-      return;
-    }
+  const now = Date.now();
+  if(t.endAt - now > t.total*1000) t.endAt = now + t.total*1000;    // the phone's clock was put back
+  let late = 0, moved = false;
+  while(t.endAt <= now){
+    late = now - t.endAt;
+    if(t.idx >= t.phases.length-1){ timerDone(t, late); return; }
+    t.idx++; moved = true;
+    t.total = t.phases[t.idx].seconds; t.endAt += t.total*1000;     // from the last end, so it can't drift
   }
-  updateTimerView();
+  if(!moved){ updateTimerView(); return; }
+  if(isFinalRest(t) && !t.min) t.min = getSetting('timerMin', true);
+  if(late < TIMER_LATE) beep(t.phases[t.idx].kind==='work' ? 'work-start' : 'rest');
+  saveTimer(); paintTimer();
 }
-function startTimer(seconds, nextLabel, more){ startPhases([{ kind:'rest', label: nextLabel||'Rest', seconds }], null, more); }
+function timerDone(t, late){
+  const rest = t.phases[t.idx].kind==='rest';
+  dropTimer(); paintTimer();
+  if(late < TIMER_LATE){
+    beep('rest');
+    if(!document.hidden){ if(t.doneMsg) toast(t.doneMsg); return; }
+  }
+  _timerEnded = { at: t.endAt, what: rest ? 'Rest finished' : 'Timer finished', then: t.doneMsg };
+  reportTimerEnd();
+}
+function reportTimerEnd(){
+  const e = _timerEnded; if(!e || document.hidden) return;
+  _timerEnded = null;
+  const s = Math.round((Date.now() - e.at)/1000);
+  if(s >= 3600) return;                                             // long gone: no longer news
+  toast(e.what + (s < 2 ? '' : s < 60 ? ' '+s+' sec ago' : ' '+Math.floor(s/60)+' min ago') + (e.then ? ' · '+e.then : ''), 4500);
+}
+function timerWake(){ timerSync(); reportTimerEnd(); }
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) timerWake(); });
+document.addEventListener('resume', timerWake);
+window.addEventListener('pageshow', timerWake);
+window.addEventListener('focus', timerWake);
+// Pick up a countdown that was running when the app was closed.
+function restoreTimer(){
+  const t = DB.get('restTimer', null); if(!t) return;
+  if(state.day==null || !Array.isArray(t.phases) || !t.phases[t.idx] || !(t.endAt > 0) || !(t.total > 0)){ DB.del('restTimer'); return; }
+  state.timer = t; runTimer(); timerSync();
+}
+function startTimer(seconds, nextLabel, more){ startPhases([{ kind:'rest', label: nextLabel||'Rest', seconds }], '', more); }
 // From the timer: undo the move-on, add one more set (a round, for a superset)
-// and keep resting — the card behind is back on the same exercise.
+// and keep resting, with the workout back on the same exercise.
 function timerAddSet(){
-  const t = state.timer; if(!t || !t.more) return;
+  const t = state.timer; if(!t || !timerCanAdd(t)) return;
   const names = t.more.names;
-  if(names.length===2) addRound(names[0], names[1]); else addExtraSet(names[0]);
-  state.expanded = t.more.at; state.picked = true;
-  const ex = curEx(names[0]);
-  const lbl = names.length===2
-    ? 'Next: round '+setTarget(ex)+' · '+names.join(' + ')
-    : 'Next: '+names[0]+' · set '+Array.from({length:setTarget(ex)}, (_,i)=>setTypeAt(names[0], i)).filter(t=>t!=='W').length;
-  t.phases.forEach(ph=>{ if(ph.kind==='rest') ph.label = lbl; });
-  t.more = null;
-  persistSession(); render();
+  state.expanded = sessionDay().exercises.findIndex(e=>e.name===names[0]); state.picked = true;
+  keepingPicks(()=>{ if(names.length===2) addRound(names[0], names[1]); else addExtraSet(names[0]); });
   toast(names.length===2 ? 'Round added' : 'Set added');
 }
-function stopTimer(){ clearInterval(timerInterval); state.timer=null; render(); }
+// Only while that workout is on screen, and the exercise hasn't been swapped or removed.
+function timerCanAdd(t){ return !!t.more && state.tab==='today' && state.day===t.more.day && t.more.names.every(n=>curEx(n)); }
+// The bar leaves the workout usable during a rest, so sets can be added and
+// exercises swapped or moved under it. Keep "Next: …" true to what's there now.
+function refreshNext(t){
+  if(!timerCanAdd(t)) return;
+  const names = t.more.names, day = sessionDay(), blocks = buildBlocks(day.exercises);
+  const block = findBlockFor(blocks, day.exercises, names[0]); if(!block) return;
+  let lbl;
+  if(blockIncomplete(day.exercises, block)){                        // a set was added, or un-logged
+    let i = 0; while(names.every(n=>(state.logged[n]||[])[i])) i++;
+    lbl = names.length===2 ? 'Next: round '+(i+1)+' · '+names.join(' + ')
+      : 'Next: '+names[0]+' · set '+Array.from({length:i+1}, (_,k)=>setTypeAt(names[0], k)).filter(x=>x!=='W').length;
+    t.more = null;
+  } else lbl = nextLabelFor(day.exercises, nextBlock(day.exercises, blocks, block));
+  t.phases.forEach(ph=>{ if(ph.kind==='rest') ph.label = lbl; });
+  saveTimer();
+}
+function dropTimer(){ clearInterval(timerInterval); state.timer = null; _timerEnded = null; saveTimer(); }
+function stopTimer(){ dropTimer(); paintTimer(); }
 function skipPhase(){
   const t = state.timer; if(!t) return;
-  if(t.idx < t.phases.length-1){
-    t.idx++; const ph=t.phases[t.idx]; t.remaining=ph.seconds; t.total=ph.seconds; render();
-  } else { stopTimer(); }
+  if(t.idx >= t.phases.length-1){ stopTimer(); return; }
+  t.idx++; t.total = t.phases[t.idx].seconds; t.endAt = Date.now() + t.total*1000;
+  if(isFinalRest(t) && !t.min) t.min = getSetting('timerMin', true);
+  saveTimer(); paintTimer();
 }
-function addTimer(s){ if(state.timer){ state.timer.remaining+=s; state.timer.total+=s; updateTimerView(); } }
-function updateTimerView(){
+function addTimer(s){
   const t = state.timer; if(!t) return;
-  const el = document.getElementById('timerT'); if(!el) return;
-  el.textContent = fmtTime(Math.max(0,t.remaining));
-  const ring = document.getElementById('timerRing');
-  if(ring) ring.style.strokeDashoffset = timerOffset(t);
+  t.endAt += s*1000; t.total += s; saveTimer(); updateTimerView();
+}
+// Bar ⇄ full screen. A rest remembers which was last chosen; work phases always
+// start full screen, where they can be read from across the room.
+function setTimerMin(on){
+  const t = state.timer; if(!t) return;
+  t.min = on; if(isFinalRest(t)) setSetting('timerMin', on);
+  saveTimer(); paintTimer();
+}
+let _timerHTML = '';
+function paintTimer(){
+  const root = document.getElementById('timerRoot'), t = state.timer;
+  if(t) refreshNext(t);
+  const html = t ? (t.min ? timerBarHTML(t) : timerFullHTML(t)) : '';
+  document.body.classList.toggle('timing', !!(t && t.min));
+  if(html !== _timerHTML){ root.innerHTML = _timerHTML = html; }
+  updateTimerView();
+}
+function updateTimerView(){
+  const t = state.timer, el = document.getElementById('timerT'); if(!t || !el) return;
+  const txt = fmtTime(timerLeft(t)), key = txt+'/'+t.total;
+  if(el.dataset.k === key) return;                                  // checked often, changes once a second
+  el.dataset.k = key; el.textContent = txt;
+  const f = Math.max(0, Math.min(1, (t.endAt - Date.now())/(t.total*1000)));
+  const ring = document.getElementById('timerRing'), line = document.getElementById('timerLine');
+  if(ring) ring.style.strokeDashoffset = (RING_C * (1-f)).toFixed(1);
+  if(line) line.style.transform = 'scaleX('+f.toFixed(4)+')';
 }
 const RING_C = 2 * Math.PI * 131;
-function timerOffset(t){ return (RING_C * (1 - (t.total ? Math.max(0, Math.min(1, t.remaining/t.total)) : 0))).toFixed(1); }
 
 // ================================================================
 //  TOAST
 // ================================================================
-function toast(msg){
+function toast(msg, ms){
   document.querySelectorAll('.toast').forEach(t=>t.remove());   // newest replaces, never stacks
   const t = document.createElement('div'); t.className='toast'; t.textContent=msg;
-  document.body.appendChild(t); setTimeout(()=>t.remove(),2200);
+  document.body.appendChild(t); setTimeout(()=>t.remove(), ms||2200);
 }
 
 // ================================================================
@@ -1087,10 +1181,10 @@ function finishWorkout(){
   const any = Object.values(state.logged).some(a=>a&&a.filter(Boolean).length);
   if(!any){
     if(!confirm('Nothing logged yet. Discard this workout?')) return;
-    clearActive(); state.day=null; render(); popNavUI(); return;
+    clearActive(); dropTimer(); state.day=null; render(); popNavUI(); return;
   }
   const saved = commitSession(sessionFromState());
-  clearActive();
+  clearActive(); dropTimer();
   state.day=null; render(); popNavUI();
   if(saved) toast('Workout saved');
 }
@@ -1108,19 +1202,18 @@ function blockIncomplete(exs, bl){
   const A=exs[bl.a], B=exs[bl.b];
   return loggedCount(A.name) < setTarget(A) || loggedCount(B.name) < setTarget(B);
 }
+// The first block after this one that still has sets to do.
+function nextBlock(exs, blocks, block){ return blocks.slice(blocks.indexOf(block)+1).find(bl=>blockIncomplete(exs, bl)) || null; }
+function nextLabelFor(exs, bl){
+  return !bl ? '🎉 All exercises done' : 'Next: '+exs[bl.a].name+(bl.type==='ss' ? ' + '+exs[bl.b].name : '');
+}
 function advanceAfter(exs, blocks, block){
-  const pos = blocks.indexOf(block);
-  for(let k=pos+1;k<blocks.length;k++){
-    const bl = blocks[k];
-    if(blockIncomplete(exs, bl)){
-      state.expanded = bl.a;
-      state.picked = true;        // the workout has moved on — this is now "where you are"
-      return bl.type==='ss'
-        ? 'Next: '+exs[bl.a].name+' + '+exs[bl.b].name
-        : 'Next: '+exs[bl.a].name;
-    }
+  const bl = nextBlock(exs, blocks, block);
+  if(bl){
+    state.expanded = bl.a;
+    state.picked = true;        // the workout has moved on — this is now "where you are"
   }
-  return '🎉 All exercises done';
+  return nextLabelFor(exs, bl);
 }
 
 function curEx(exName){ const d=sessionDay(); return d ? d.exercises.find(e=>e.name===exName) : null; }
@@ -1161,7 +1254,7 @@ function logSet(exName, setIdx, rest){
     const partnerExpected = setIdx < (partner.sets + extraFor(partner.name)) || setIdx < pLogged.length;
     const partnerDone = !!pLogged[setIdx];
     if(partnerExpected && !partnerDone){
-      render();
+      dropTimer(); render();             // lifting again, so the last rest is over
       if(isPR) setTimeout(()=>toast(prMsg),200);
       else toast('Now log ' + partner.name);
       return; // no timer yet
@@ -1170,7 +1263,7 @@ function logSet(exName, setIdx, rest){
     let nextLabel;
     let more = null;
     if(loggedCount(A.name) >= setTarget(A) && loggedCount(B.name) >= setTarget(B)){
-      more = { names:[A.name, B.name], at: block.a };
+      more = { names:[A.name, B.name] };
       nextLabel = advanceAfter(exs, blocks, block);
     } else {
       nextLabel = 'Round ' + (setIdx+2) + ': ' + A.name + ' + ' + B.name;
@@ -1184,11 +1277,11 @@ function logSet(exName, setIdx, rest){
   const ex = exs[block.a];
   let nextLabel = '', more = null;
   if(loggedCount(ex.name) >= setTarget(ex)){
-    more = { names:[ex.name], at: block.a };
+    more = { names:[ex.name] };
     nextLabel = advanceAfter(exs, blocks, block);
   }
   if(dropNext(ex, setIdx)){                    // a drop set follows straight on
-    render(); toast(isPR ? prMsg : 'Drop set next, no rest'); return;
+    dropTimer(); render(); toast(isPR ? prMsg : 'Drop set next, no rest'); return;
   }
   startTimer(rest, nextLabel, more);
   if(isPR) setTimeout(()=>toast(prMsg),300);
@@ -1214,12 +1307,12 @@ function startWork(exName, setIdx){
   const exs=sessionDay().exercises, blocks=buildBlocks(exs), block=findBlockFor(blocks,exs,exName);
   let nextLabel = '', more = null;
   if(loggedCount(exName) >= setTarget(ex)){
-    more = { names:[exName], at: block.a };
+    more = { names:[exName] };
     nextLabel = advanceAfter(exs, blocks, block);
   }
   const phases = [{ kind:'work', label:exName, seconds:workSec }];
   if(+ex.rest>0) phases.push({ kind:'rest', label: nextLabel||'Rest', seconds:+ex.rest });
-  startPhases(phases, null, more);
+  startPhases(phases, '', more);
 }
 function startInterval(exName){
   const ex = curEx(exName); if(!ex) return;
@@ -1234,7 +1327,7 @@ function startInterval(exName){
   }
   const exs=sessionDay().exercises, blocks=buildBlocks(exs), block=findBlockFor(blocks,exs,exName);
   const nextLabel = advanceAfter(exs, blocks, block);
-  startPhases(phases, ()=>{ toast(nextLabel); });
+  startPhases(phases, nextLabel);
 }
 function unlogSet(exName, setIdx){
   clearLoggedSet(exName, setIdx);
@@ -1603,7 +1696,7 @@ function cardElFor(name){
   return [...document.querySelectorAll('.ex-card')].find(el => el.dataset.ex === name) || null;
 }
 function cardDragDown(ev, exName){
-  if(state.day == null || state.timer) return;
+  if(state.day == null) return;
   if(ev.button != null && ev.button !== 0) return;      // right/middle click
   const card = ev.target.closest ? ev.target.closest('.ex-card') : null;
   if(!card) return;
@@ -2038,6 +2131,7 @@ function popNavUI(){
 window.addEventListener('popstate', () => {
   if(_ignoreNextPop){ _ignoreNextPop = false; return; }
   if(_navDepth > 0) _navDepth--;
+  if(state.timer && !state.timer.min){ pushNav(); setTimerMin(true); return; }   // back leaves the full-screen timer, not the workout
   // Navigate back within the app
   if(state.setMenu){
     dropSetMenu();
@@ -2651,7 +2745,6 @@ function refreshDatalist(){
 function render(){
   const app = document.getElementById('app');
   let html = '';
-  if(state.timer){ html += renderTimer(); }
   if(state.tab==='today'){
     html += state.day ? renderSession() : renderToday();
   } else if(state.tab==='history'){
@@ -2667,7 +2760,7 @@ function render(){
   if(state.setMenu) html += renderSetMenu();
   app.innerHTML = html;
   refreshDatalist();
-  if(state.timer) updateTimerView();
+  paintTimer();
   if(state.noteModal && state.noteModal.mode==='edit'){
     const ta = document.getElementById('noteText');
     if(ta){ ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
@@ -3059,18 +3152,31 @@ function toggleMeta(btn){
   if(sv) sv.style.transform = hidden ? '' : 'rotate(180deg)';
 }
 
-function renderTimer(){
-  const t = state.timer;
+// The markup never contains the time itself: updateTimerView() fills that in.
+function timerBarHTML(t){
+  const ph = t.phases[t.idx], rest = ph.kind==='rest', last = t.idx >= t.phases.length-1;
+  return `<div class="timer-bar" role="group" aria-label="${rest?'Rest':'Work'} timer">
+    <div class="tb-track"><i id="timerLine" style="background:${phaseAccent(ph.kind)}"></i></div>
+    <button class="tb-main" onclick="setTimerMin(false)" aria-label="Open the full-screen timer">
+      <span class="t" id="timerT"></span><span class="timer-lbl">${esc(ph.label||'Rest')}</span>
+    </button>
+    ${timerCanAdd(t)?`<button class="tb-btn timer-add" onclick="timerAddSet()" aria-label="${t.more.names.length===2?'Add another round':'Add another set'}">${t.more.names.length===2?'+ Round':'+ Set'}</button>`:''}
+    <button class="tb-btn" onclick="addTimer(30)" aria-label="Add 30 seconds">+30s</button>
+    <button class="tb-btn primary" onclick="skipPhase()">${!rest&&last?'Done':'Skip'}</button>
+  </div>`;
+}
+function timerFullHTML(t){
   const ph = t.phases[t.idx];
   const multi = t.phases.length > 1, last = t.idx >= t.phases.length-1, rest = ph.kind==='rest';
   const label = ph.label && ph.label!=='Rest' ? ph.label : '';
   return `<div class="timer-overlay">
+    <button class="timer-min" onclick="setTimerMin(true)" aria-label="Minimise the timer">${ico('down')}</button>
     <div class="timer-phase">${rest?'Rest':'Go'}</div>
     <div class="timer-ring">
       <svg viewBox="0 0 272 272" aria-hidden="true"><circle cx="136" cy="136" r="131"/>
-        <circle class="fg" id="timerRing" cx="136" cy="136" r="131" stroke-dasharray="${RING_C.toFixed(1)}" style="stroke:${phaseAccent(ph.kind)};stroke-dashoffset:${timerOffset(t)}"/></svg>
+        <circle class="fg" id="timerRing" cx="136" cy="136" r="131" stroke-dasharray="${RING_C.toFixed(1)}" style="stroke:${phaseAccent(ph.kind)}"/></svg>
       <div class="timer-num">
-        <div class="t" id="timerT">${fmtTime(t.remaining)}</div>
+        <div class="t" id="timerT"></div>
         ${multi ? `<div class="timer-step">${t.idx+1} of ${t.phases.length}</div>` : ''}
       </div>
     </div>
@@ -3079,7 +3185,7 @@ function renderTimer(){
       <button class="btn" onclick="addTimer(30)">+30 sec</button>
       <button class="btn primary" onclick="skipPhase()">${rest?'Skip rest':last?'Done':'Skip'}</button>
     </div>
-    ${t.more?`<button class="btn timer-add" onclick="timerAddSet()">${ico('plus','ic-sm')}${t.more.names.length===2?'Add another round':'Add another set'}</button>`:''}
+    ${timerCanAdd(t)?`<button class="btn timer-add" onclick="timerAddSet()">${ico('plus','ic-sm')}${t.more.names.length===2?'Add another round':'Add another set'}</button>`:''}
     ${multi?`<button class="timer-stop" onclick="stopTimer()">Stop</button>`:''}
   </div>`;
 }
@@ -3485,6 +3591,7 @@ migrate();
 migrateRename();
 migrateTrack();
 restoreActiveSession();
+restoreTimer();
 render();
 
 if('serviceWorker' in navigator){
