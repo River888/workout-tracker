@@ -105,6 +105,14 @@ balance and swapping never depend on name-matching.
   session appends a library exercise to today only. The routine is untouched, the
   card is tagged **+ ADDED**, and a **remove** link drops it again (discarding any
   sets logged against it). Stored in `ActiveSession.extraEx`.
+  - **Keep in programme** (a switch in the picker, or a link on the card
+    afterwards) also writes a copy into the routine day, so it's a normal part
+    of that day from the next workout on. It's inserted after the same routine
+    exercise it follows today, without splitting a superset. Today's session
+    still records it in `extraEx` like any other addition, so the history format
+    is unchanged. While that `extraEx` entry exists, `sessionDay()` hides the
+    routine copy so it never shows twice. **this workout only** undoes it.
+    Removing or swapping the card does the same to the routine copy.
 - **In the routine editor** — Manage routines → edit a day → **📚 From library**
   adds it permanently. **+ Custom** still opens the free-text form for anything
   not in the list.
@@ -160,6 +168,13 @@ edit a day.
   chart. Swaps live in `ActiveSession.swaps` (keyed by the original routine name,
   so swapping twice still resolves to one slot) and are recorded on the session
   so continuing that workout later keeps them.
+  - **Keep in programme** works like it does for added exercises. It's a switch
+    in the swap picker, or a link on the card's "Swapped in for…" note. It
+    replaces the routine slot too, and repoints any superset partner. Today's
+    session still records a normal swap, so the history format is unchanged. The
+    replaced exercise is held in `ActiveSession.keptSwaps`, which never goes into
+    history, so **this workout only** or **undo** can put it back. Swapping a
+    kept exercise again carries the programme along with it.
 - **In the routine editor** — the **⇄** button on an exercise row swaps it
   permanently, keeping your programmed sets/reps/rest when the tracking type is
   unchanged, and repointing any superset partner at the new name.
