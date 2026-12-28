@@ -54,6 +54,7 @@ python -m http.server 8000   # then visit http://localhost:8000
   "routineId": "seed-ppc",
   "exercises": {              // keyed by EXERCISE NAME (see below)
     "Dumbbell Bench Press": [ { "w": 30, "reps": 9 }, { "w": 30, "reps": 8 } ]
+                              // a set may also have "t": "W" | "D" | "F" (see Set types)
   },
   "notes": {                  // optional, one note per exercise
     "Dumbbell Bench Press": "Left shoulder tight — drop a notch next time"
@@ -258,6 +259,24 @@ Each exercise has a tracking type (set in the routine editor):
 - **Interval / boxing** — hands-free: one **Start** auto-cycles work → rest across
   all rounds (e.g. 3 × 3 min work / 1 min rest), beeping between phases so you
   never touch the screen.
+
+## Set types
+
+Tap a **set number**, in a workout or in History, to mark the set. The type is an
+optional `t` on the set; normal sets don't have one, so older sessions need no
+migration and older versions of the app simply ignore it.
+
+| `t` | Type | Effect |
+|-----|------|--------|
+| –   | Normal | Counts everywhere |
+| `W` | Warm-up | Doesn't use up a set number. Left out of PRs, charts, volume, set counts and the weights suggested next time |
+| `D` | Drop set | Counts. Logging the set before it skips the rest timer (not in supersets) |
+| `F` | Failure | Counts. A label only |
+
+A warm-up still fills one of the exercise's rows, so use **Add set** to keep the
+programmed number of working sets. Types chosen before a set is logged live in
+`ActiveSession.types` and are copied onto the set when it's logged. Anything that
+computes stats should read sets through `working()`.
 
 ## Programme insights
 

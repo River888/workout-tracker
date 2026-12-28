@@ -38,9 +38,10 @@
     --bg: #F2F3F5; --card: #FFFFFF; --fill: #EDEFF2; --fill2: #E1E4E9; --line: #E4E6EB;
     --text: #14161A; --muted: #565C67; --dim: #6D7480;
     --ink: #14161A; --on-ink: #FFFFFF;
-    --accent: #D4420A; --accent-soft: #FBE9E1;
+    --accent: #D4420A; --on-accent: #FFFFFF; --accent-soft: #FBE9E1;
     --good: #178A4A; --on-good: #FFFFFF; --good-text: #127140; --good-soft: #E3F4EA;
     --pr: #8A5D00; --pr-soft: #FBF0D6;
+    --drop: #5B3FC4; --drop-soft: #ECE8FB;
     --danger: #C22F2B; --danger-soft: #FBE9E8;
     --bar: rgba(255,255,255,0.9); --scrim: rgba(15,17,21,0.45);
     --float: 0 10px 30px rgba(20,22,26,0.18);
@@ -54,9 +55,10 @@
     --bg: #0D0E10; --card: #191B1E; --fill: #26292E; --fill2: #33373D; --line: #2A2D32;
     --text: #F4F5F7; --muted: #A9AFB9; --dim: #8A919C;
     --ink: #F4F5F7; --on-ink: #14161A;
-    --accent: #FF7A3D; --accent-soft: #38231A;
+    --accent: #FF7A3D; --on-accent: #14161A; --accent-soft: #38231A;
     --good: #34C46F; --on-good: #06210F; --good-text: #4FD386; --good-soft: #17301F;
     --pr: #F0C04C; --pr-soft: #332A14;
+    --drop: #B9A6FF; --drop-soft: #2B2543;
     --danger: #FF7C76; --danger-soft: #371E1E;
     --bar: rgba(19,20,23,0.92); --scrim: rgba(0,0,0,0.62);
     --float: 0 12px 36px rgba(0,0,0,0.55);
@@ -205,13 +207,16 @@
 
   /* ---- Set table: Set | Previous | Weight | Reps | check ---- */
   .sets-wrap { margin: 0 -14px; }
-  .sets-headrow, .set-row { display: flex; align-items: center; gap: 8px; padding: 0 14px; }
+  .sets-headrow, .set-row { display: flex; align-items: center; gap: 6px; padding: 0 14px; }
   .sets-headrow { font-size: 12px; font-weight: 550; color: var(--muted); padding-bottom: 4px; text-align: center; }
   .set-row { padding-top: 5px; padding-bottom: 5px; transition: background 0.2s; }
-  .c-idx { width: 24px; flex-shrink: 0; text-align: center; }
+  .c-idx { width: 32px; flex-shrink: 0; text-align: center; }
   .c-prev { width: 62px; flex-shrink: 0; text-align: center; white-space: nowrap; }
   .c-w { flex: 1; min-width: 0; } .c-r { flex: 0 0 62px; } .c-r.wide { flex: 1; } .c-act { width: 46px; flex-shrink: 0; }
-  .set-idx { font-size: 15px; font-weight: 650; color: var(--muted); font-variant-numeric: tabular-nums; }
+  /* the set number is a button: tap it to change the set's type */
+  .set-idx { height: 46px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--muted); }
+  .set-chip { width: 30px; height: 30px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 15px; font-weight: 650; background: var(--fill); font-variant-numeric: tabular-nums; }
+  .set-idx:active .set-chip { opacity: 0.6; }
   .set-row .c-prev { font-size: 13px; color: var(--dim); font-variant-numeric: tabular-nums; }
   .field { display: flex; align-items: center; background: var(--fill); border-radius: var(--r-xs); overflow: hidden; height: 46px; }
   .field:focus-within { box-shadow: inset 0 0 0 2px var(--accent); }
@@ -225,12 +230,16 @@
   .set-log-btn { width: 46px; height: 46px; border-radius: var(--r-xs); flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: var(--fill); color: var(--dim); transition: background 0.15s, color 0.15s, transform 0.15s; }
   .set-log-btn:active { transform: scale(0.9); }
   .set-log-btn .ic { stroke-width: 2.8; }
-  .set-row.next .set-idx { color: var(--accent); }
+  .set-row.next .set-chip { background: var(--accent); color: var(--on-accent); }
   .set-row.next .set-log-btn { background: var(--ink); color: var(--on-ink); }
   .set-row.logged-row { background: var(--good-soft); }
   .set-row.logged-row .field { background: none; }
   .set-row.logged-row .stepper { color: var(--good-text); }
   .set-row.logged-row .set-idx, .set-row.logged-row .c-prev { color: var(--good-text); }
+  .set-row.logged-row .set-chip { background: none; }
+  .set-chip.W, .set-row .set-chip.W { background: var(--pr-soft); color: var(--pr); }
+  .set-chip.D, .set-row .set-chip.D { background: var(--drop-soft); color: var(--drop); }
+  .set-chip.F, .set-row .set-chip.F { background: var(--danger-soft); color: var(--danger); }
   .set-row.logged-row .set-log-btn { background: var(--good); color: var(--on-good); }
   .set-row.awaiting { background: var(--accent-soft); }
   /* narrow phones: "Previous" gives its space to the weight field and becomes a pill above the table */
@@ -299,6 +308,14 @@
   .modal-actions button { flex: 1; }
   .modal-actions button.warn { flex: 0 0 auto; }
 
+  /* Set type sheet */
+  .type-list { margin-top: 8px; }
+  .type-item { display: flex; align-items: center; gap: 13px; width: 100%; min-height: 62px; padding: 9px 0; text-align: left; }
+  .type-item + .type-item { border-top: 1px solid var(--line); }
+  .type-item:active { opacity: 0.55; }
+  .type-item .lit { flex: 1; min-width: 0; }
+  .type-item > .ic { color: var(--good); }
+
   /* Exercise library picker */
   .modal.pick { height: 88vh; }
   .pick-search-wrap { position: relative; margin-top: 14px; flex-shrink: 0; }
@@ -365,7 +382,7 @@
   .det-ex h3 { font-size: 16px; font-weight: 650; letter-spacing: -0.01em; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
   .det-ex h3 span { font-size: 13px; color: var(--muted); font-weight: 450; letter-spacing: 0; flex-shrink: 0; }
   .det-set { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
-  .det-set .di { width: 22px; font-size: 15px; color: var(--muted); font-weight: 650; text-align: center; font-variant-numeric: tabular-nums; }
+  .det-set .set-idx { width: 32px; height: 44px; }
   .det-set .dinput { flex: 1; min-width: 0; height: 44px; background: var(--fill); border: none; border-radius: var(--r-xs); font-size: 16px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
   .det-set .dunit { font-size: 13px; color: var(--muted); width: 30px; }
   .det-set .ddel { color: var(--dim); width: 40px; height: 44px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
@@ -453,7 +470,7 @@
   .btn-pair { display: flex; gap: 10px; }
   .pad > .btn-pair .backup-btn { background: var(--card); }
 
-  .toast { position: fixed; bottom: calc(var(--nav-h) + 14px); left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--on-ink); padding: 12px 18px; border-radius: 14px; font-size: 14px; font-weight: 600; z-index: 130; width: max-content; max-width: min(360px, calc(100vw - 32px)); text-align: center; box-shadow: var(--float); animation: toastIn 0.28s var(--ease); }
+  .toast { position: fixed; pointer-events: none; bottom: calc(var(--nav-h) + 14px); left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--on-ink); padding: 12px 18px; border-radius: 14px; font-size: 14px; font-weight: 600; z-index: 130; width: max-content; max-width: min(360px, calc(100vw - 32px)); text-align: center; box-shadow: var(--float); animation: toastIn 0.28s var(--ease); }
   @keyframes toastIn { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
   .storage-warn { margin: 0 12px 10px; padding: 12px 14px; background: var(--pr-soft); color: var(--pr); border-radius: var(--r-sm); font-size: 13px; line-height: 1.5; display: flex; gap: 9px; align-items: flex-start; }
   .storage-warn .ic-sm { margin-top: 1px; }
@@ -691,6 +708,41 @@ function setTarget(ex){
   return Math.max((+ex.sets||0) + extraFor(ex.name), (state.logged[ex.name]||[]).length);
 }
 
+// ---- set types ----
+// A set may carry an optional `t`: W warm-up, D drop set, F to failure. Normal
+// sets have no `t`, so their stored shape is the same as it always was.
+const SET_TYPES = [
+  ['',  'Normal',   'Counts towards volume and records'],
+  ['W', 'Warm-up',  'Left out of volume, records and charts'],
+  ['D', 'Drop set', 'Lighter weight straight after the last set, no rest'],
+  ['F', 'Failure',  "Taken until you couldn't do another rep"],
+];
+function typeName(t){ return (SET_TYPES.find(x=>x[0]===(t||'')) || SET_TYPES[0])[1]; }
+// The sets that count: everything logged except warm-ups. All stats go through this.
+function working(arr){ return (arr||[]).filter(x=>x && x.t!=='W'); }
+function withType(set, t){ if(t) set.t = t; else delete set.t; return set; }
+// Type of set i in the current workout. Sets not logged yet keep theirs in
+// state.types (in-progress session only); logging copies it onto the set.
+function setTypeAt(name, i){
+  const l = (state.logged[name]||[])[i];
+  return (l ? l.t : ((state.types||{})[name]||{})[i]) || '';
+}
+function rememberType(name, i, t){
+  const all = state.types || (state.types = {}), m = all[name] || (all[name] = {});
+  if(t) m[i] = t; else delete m[i];
+  if(!Object.keys(m).length) delete all[name];
+}
+function clearLoggedSet(name, i){
+  const l = (state.logged[name]||[])[i]; if(!l) return;
+  rememberType(name, i, l.t); state.logged[name][i] = null;
+}
+// Row label: warm-ups show W and don't use up a number; D and F show their letter.
+function setChipHTML(typeAt, i){
+  const t = typeAt(i); let n = 0;
+  for(let k=0;k<=i;k++) if(typeAt(k)!=='W') n++;
+  return `<span class="set-chip ${t}">${t || n}</span>`;
+}
+
 // ---- history (keyed by exercise NAME → progress spans routines) ----
 function getHistory(){ return DB.get('workoutHistory', []); }
 function saveHistory(h){ DB.set('workoutHistory', h); }
@@ -747,6 +799,7 @@ function sessionFromState(){
     extra: state._extra || {}, notes: state.notes || {}, swaps: state.swaps || {},
     extraEx: state.extraEx || [], order: state.order || [],
     keptSwaps: state.keptSwaps || {},
+    types: Object.keys(state.types||{}).length ? state.types : undefined,   // omitted when unused
     expanded: state.expanded, picked: !!state.picked
   };
 }
@@ -766,6 +819,7 @@ function loadSessionIntoState(sess){
   state.extraEx = sess.extraEx || [];
   state.order = sess.order || [];
   state.keptSwaps = sess.keptSwaps || {};
+  state.types = sess.types || {};
   state.picked = !!sess.picked;
   state.startedAt = sess.startedAt || new Date().toISOString();
   state.resumeDate = sess.resumeDate || null;
@@ -803,7 +857,10 @@ function lastSessionSets(exName){
   for(let i=h.length-1;i>=0;i--){
     if(h[i].date === state.resumeDate) continue;   // the workout being continued isn't "last time"
     const e = h[i].exercises[exName];
-    if(e && e.length){ return { sets: e.filter(Boolean), date: h[i].date }; }
+    if(!e || !e.length) continue;
+    const warm = e.filter(x=>x && x.t==='W'), sets = working(e);
+    if(warm.length && !sets.length) continue;      // warm-ups alone aren't a "last time"
+    return { sets, warm, date: h[i].date };
   }
   return null;
 }
@@ -816,14 +873,14 @@ function lastWeightFor(exName){
 function prFor(exName){
   const track = trackForName(exName);
   const h = getHistory(); let max = 0;
-  h.forEach(s=>{ const mult=sessMult(s,exName); (s.exercises[exName]||[]).forEach(set=>{ const m=setMetric(track,set,mult); if(m>max) max=m; }); });
+  h.forEach(s=>{ const mult=sessMult(s,exName); working(s.exercises[exName]).forEach(set=>{ const m=setMetric(track,set,mult); if(m>max) max=m; }); });
   return max;
 }
 function exHistory(exName){
   const track = trackForName(exName);
   const h = getHistory(); const out = [];
   h.forEach(s=>{
-    const sets = (s.exercises[exName]||[]).filter(Boolean);
+    const sets = working(s.exercises[exName]);
     if(sets.length){ const mult=sessMult(s,exName); out.push({ date: s.date, top: Math.max(...sets.map(x=>setMetric(track,x,mult))) }); }
   });
   return out.slice(-10);
@@ -866,7 +923,7 @@ function deleteSession(date){
 // ================================================================
 let state = {
   tab: 'today', day: null, expanded: 0, logged: {}, timer: null, snap: {}, dbn: {},
-  notes: {}, swaps: {}, extraEx: [], order: [], picked: false, startedAt: null, resumeDate: null, noteModal: null, exPicker: null,
+  notes: {}, swaps: {}, extraEx: [], order: [], picked: false, startedAt: null, resumeDate: null, types: {}, noteModal: null, exPicker: null, setMenu: null,
   histTab: 'workouts', openSession: null,
   progView: 'info', editId: null, editDayOpen: null, exForm: null,
 };
@@ -934,7 +991,7 @@ function timerAddSet(){
   const ex = curEx(names[0]);
   const lbl = names.length===2
     ? 'Next: round '+setTarget(ex)+' · '+names.join(' + ')
-    : 'Next: '+names[0]+' · set '+setTarget(ex);
+    : 'Next: '+names[0]+' · set '+Array.from({length:setTarget(ex)}, (_,i)=>setTypeAt(names[0], i)).filter(t=>t!=='W').length;
   t.phases.forEach(ph=>{ if(ph.kind==='rest') ph.label = lbl; });
   t.more = null;
   persistSession(); render();
@@ -1007,7 +1064,7 @@ function openDay(d){
     toast('Continuing today\'s workout');
     return;
   }
-  state.day=d; state.expanded=0; state.logged={}; state._extra={}; state.notes={}; state.swaps={}; state.extraEx=[]; state.order=[]; state.keptSwaps={}; state.picked=false;
+  state.day=d; state.expanded=0; state.logged={}; state._extra={}; state.notes={}; state.swaps={}; state.extraEx=[]; state.order=[]; state.keptSwaps={}; state.types={}; state.picked=false;
   state.startedAt = new Date().toISOString(); state.resumeDate = null;
   // Seed each exercise's dumbbell mode + count from the last equivalent session, else defaults.
   state.snap = {}; state.dbn = {};
@@ -1070,7 +1127,7 @@ function curEx(exName){ const d=sessionDay(); return d ? d.exercises.find(e=>e.n
 function logSet(exName, setIdx, rest){
   const key = exName.replace(/\W/g,'');
   if(state.logged[exName] && state.logged[exName][setIdx]){
-    state.logged[exName][setIdx] = null; persistSession(); render(); return;   // un-log to edit
+    clearLoggedSet(exName, setIdx); persistSession(); render(); return;   // un-log to edit
   }
   const exDef = curEx(exName); const track = trackOf(exDef||{});
   const w = val('w_'+key+'_'+setIdx);
@@ -1084,11 +1141,11 @@ function logSet(exName, setIdx, rest){
     setObj = { w: w||0, reps: r||0 };
   }
   if(!state.logged[exName]) state.logged[exName]=[];
-  const prevPR = prFor(exName);
-  state.logged[exName][setIdx] = setObj;
+  const prevPR = prFor(exName), type = setTypeAt(exName, setIdx);
+  state.logged[exName][setIdx] = withType(setObj, type);
   persistSession();
   const metricNow = setMetric(track, setObj, effDbCount(exDef||{}));
-  const isPR = metricNow > prevPR && prevPR>0;
+  const isPR = type!=='W' && metricNow > prevPR && prevPR>0;
   const prMsg = '🏆 New PR: ' + fmtMetric(track, metricNow) + '!';
 
   const dayDef = sessionDay();
@@ -1130,16 +1187,21 @@ function logSet(exName, setIdx, rest){
     more = { names:[ex.name], at: block.a };
     nextLabel = advanceAfter(exs, blocks, block);
   }
+  if(dropNext(ex, setIdx)){                    // a drop set follows straight on
+    render(); toast(isPR ? prMsg : 'Drop set next, no rest'); return;
+  }
   startTimer(rest, nextLabel, more);
   if(isPR) setTimeout(()=>toast(prMsg),300);
 }
 
+function dropNext(ex, i){ return i+1 < setTarget(ex) && !(state.logged[ex.name]||[])[i+1] && setTypeAt(ex.name, i+1)==='D'; }
 function editCurrentSet(exName, setIdx){
   if(!(state.logged[exName] && state.logged[exName][setIdx])) return;
   const key = exName.replace(/\W/g,'');
   const track = trackOf(curEx(exName)||{});
-  if(track==='reps') state.logged[exName][setIdx] = { reps: val('r_'+key+'_'+setIdx)||0 };
-  else state.logged[exName][setIdx] = { w: val('w_'+key+'_'+setIdx)||0, reps: val('r_'+key+'_'+setIdx)||0 };
+  const t = setTypeAt(exName, setIdx);
+  if(track==='reps') state.logged[exName][setIdx] = withType({ reps: val('r_'+key+'_'+setIdx)||0 }, t);
+  else state.logged[exName][setIdx] = withType({ w: val('w_'+key+'_'+setIdx)||0, reps: val('r_'+key+'_'+setIdx)||0 }, t);
   persistSession();
 }
 // ---- timed (plank) and interval (boxing) logging ----
@@ -1147,7 +1209,7 @@ function startWork(exName, setIdx){
   const ex = curEx(exName); if(!ex) return;
   const workSec = Math.max(1, +ex.workSec||45);
   if(!state.logged[exName]) state.logged[exName]=[];
-  state.logged[exName][setIdx] = { sec: workSec };
+  state.logged[exName][setIdx] = withType({ sec: workSec }, setTypeAt(exName, setIdx));
   persistSession();
   const exs=sessionDay().exercises, blocks=buildBlocks(exs), block=findBlockFor(blocks,exs,exName);
   let nextLabel = '', more = null;
@@ -1175,7 +1237,7 @@ function startInterval(exName){
   startPhases(phases, ()=>{ toast(nextLabel); });
 }
 function unlogSet(exName, setIdx){
-  if(state.logged[exName]) state.logged[exName][setIdx] = null;
+  clearLoggedSet(exName, setIdx);
   persistSession(); render();
 }
 function addExtraSet(exName){
@@ -1252,6 +1314,63 @@ function renderNoteModal(){
         <button onclick="closeNote()">Cancel</button>
         <button class="primary" onclick="saveNote()">Save note</button>
       </div>
+    </div></div>`;
+}
+
+// ================================================================
+//  SET TYPE SHEET  (tap a set number, in a workout or in History)
+// ================================================================
+// m = { name, idx } for the current workout, plus { date } for a logged one.
+// Opened and closed without a re-render, so numbers dialled in but not logged stay put.
+function openSetMenu(m){
+  if(!state.setMenu) pushNav();
+  state.setMenu = m;
+  document.getElementById('app').insertAdjacentHTML('beforeend', renderSetMenu());
+}
+function dropSetMenu(){ state.setMenu = null; const el = document.getElementById('setMenu'); if(el) el.remove(); }
+function closeSetMenu(){ dropSetMenu(); popNavUI(); }
+function histSet(m){
+  const h = getHistory(), s = h.find(x=>x.date===m.date);
+  return { h, arr: (s && s.exercises[m.name]) || [] };
+}
+function menuType(m){ return m.date ? ((histSet(m).arr[m.idx]||{}).t || '') : setTypeAt(m.name, m.idx); }
+function chooseSetType(t){
+  const m = state.setMenu; if(!m) return;
+  dropSetMenu();
+  if(m.date){
+    const { h, arr } = histSet(m);
+    if(arr[m.idx]){ withType(arr[m.idx], t); saveHistory(h); }
+    render();
+  } else {
+    const l = (state.logged[m.name]||[])[m.idx];
+    if(l) withType(l, t); else rememberType(m.name, m.idx, t);
+    persistSession(); keepingPicks(render);
+  }
+  popNavUI();
+}
+// Re-render without losing weights/reps the user has changed but not logged yet.
+function keepingPicks(fn){
+  const picks = [...document.querySelectorAll('.set-row:not(.logged-row) .picker')]
+    .filter(el=>el.selectedOptions[0] && !el.selectedOptions[0].defaultSelected).map(el=>[el.id, el.value]);
+  fn();
+  picks.forEach(([id, v])=>{
+    const el = document.getElementById(id); if(!el) return;
+    if(![...el.options].some(o=>o.value===v)){          // a typed "Other…" value
+      const o = document.createElement('option'); o.setAttribute('data-custom',''); o.value = v; o.textContent = v;
+      el.insertBefore(o, el.options[el.options.length-1]);
+    }
+    el.value = v; el.dataset.prevVal = v;
+  });
+}
+function renderSetMenu(){
+  const m = state.setMenu; if(!m) return '';
+  const cur = menuType(m), timed = (m.date ? trackForName(m.name) : trackOf(curEx(m.name)))==='time';
+  return `<div class="modal-back" id="setMenu" onclick="if(event.target===this)closeSetMenu()">
+    <div class="modal" role="dialog" aria-label="Set type">
+      <h3>Set type</h3><div class="msub">${esc(m.name)}</div>
+      <div class="type-list">${SET_TYPES.filter(x=>!(timed && x[0]==='D')).map(([t,n,d])=>`<button class="type-item" aria-pressed="${t===cur}" onclick="chooseSetType('${t}')">
+        <span class="set-chip ${t}">${t||'1'}</span><span class="lit"><div class="li-n">${n}</div><div class="li-e">${d}</div></span>${t===cur?ico('check'):''}</button>`).join('')}</div>
+      <div class="modal-actions"><button onclick="closeSetMenu()">Cancel</button></div>
     </div></div>`;
 }
 
@@ -1695,6 +1814,7 @@ function removeSessionExercise(name){
   delete state.logged[name];
   if(state.notes) delete state.notes[name];
   if(state._extra) delete state._extra[name];
+  if(state.types) delete state.types[name];
   persistSession(); render();
   toast(name+' removed'+(wasKept?' from this workout and your programme':''));
 }
@@ -1919,7 +2039,9 @@ window.addEventListener('popstate', () => {
   if(_ignoreNextPop){ _ignoreNextPop = false; return; }
   if(_navDepth > 0) _navDepth--;
   // Navigate back within the app
-  if(state.exPicker){
+  if(state.setMenu){
+    dropSetMenu();
+  } else if(state.exPicker){
     state.exPicker = null; render();
   } else if(state.noteModal){
     state.noteModal = null; render();
@@ -2380,7 +2502,7 @@ function computeVolume(){
   getHistory().forEach(s=>{
     if(new Date(s.date).getTime() < cutoff) return;
     Object.entries(s.exercises).forEach(([nm,arr])=>{
-      const c = arr.filter(Boolean).length; if(!c) return;
+      const c = working(arr).length; if(!c) return;
       const m = muscleForName(nm); actual[m] = (actual[m]||0) + c;
     });
   });
@@ -2495,15 +2617,15 @@ function sessStats(s){
   const lists = Object.entries(s.exercises||{});
   return {
     ex: lists.length,
-    sets: lists.reduce((a,[,arr])=>a+arr.filter(Boolean).length, 0),
+    sets: lists.reduce((a,[,arr])=>a+working(arr).length, 0),
     // reflects dumbbell mode + 1×/2× count
-    vol: Math.round(lists.reduce((a,[nm,arr])=>a + sessMult(s,nm)*arr.filter(Boolean).reduce((b,x)=>b+(+x.w||0)*(+x.reps||0),0), 0)),
+    vol: Math.round(lists.reduce((a,[nm,arr])=>a + sessMult(s,nm)*working(arr).reduce((b,x)=>b+(+x.w||0)*(+x.reps||0),0), 0)),
   };
 }
 function statHTML(v, label, unit){ return `<div class="stat"><b>${v}${unit?`<i>${unit}</i>`:''}</b><span>${label}</span></div>`; }
 // Heaviest set (then most reps) of one exercise in a session, as text.
 function bestSetTxt(name, arr){
-  const sets = arr.filter(Boolean); if(!sets.length) return '';
+  const sets = working(arr); if(!sets.length) return '';
   const track = trackForName(name);
   if(track==='time') return fmtTime(Math.max(...sets.map(x=>+x.sec||0)));
   if(track==='interval') return Math.max(...sets.map(x=>+x.rounds||0))+' rounds';
@@ -2542,6 +2664,7 @@ function render(){
   html += renderNav();
   if(state.noteModal) html += renderNoteModal();
   if(state.exPicker) html += renderExPicker();
+  if(state.setMenu) html += renderSetMenu();
   app.innerHTML = html;
   refreshDatalist();
   if(state.timer) updateTimerView();
@@ -2695,7 +2818,8 @@ function setRowHTML(ex, s, opts){
   const done = logged[s];
   const track = trackOf(ex);
   const cls = `set-row ${done?'logged-row':''} ${opts.next&&!done?'next':''} ${opts.awaiting?'awaiting':''}`;
-  const idx = `<div class="c-idx set-idx">${s+1}</div>`;
+  const typeAt = i => setTypeAt(ex.name, i), type = typeAt(s);
+  const idx = `<button class="c-idx set-idx" onclick="openSetMenu({name:'${sq(ex.name)}',idx:${s}})" aria-label="Set ${s+1}, ${typeName(type).toLowerCase()}. Change type">${setChipHTML(typeAt, s)}</button>`;
 
   // ---- timed (e.g. plank): a Start button that counts down then auto-rests ----
   if(track==='time'){
@@ -2708,7 +2832,10 @@ function setRowHTML(ex, s, opts){
   }
 
   const ls = lastSessionSets(ex.name);
-  const lastReps = ls && ls.sets.length ? ls.sets[ls.sets.length-1].reps : '';
+  // line "Previous" up by kind: 2nd warm-up with 2nd warm-up, 2nd working set with 2nd working set
+  let nth = 0; for(let i=0;i<s;i++) if((typeAt(i)==='W')===(type==='W')) nth++;
+  const p = ls && (type==='W' ? ls.warm : ls.sets)[nth];
+  const lastReps = type==='W' && p ? p.reps : ls && ls.sets.length ? ls.sets[ls.sets.length-1].reps : '';
   let rDef = done ? done.reps : (lastReps!=='' ? lastReps : (parseInt(ex.reps)||10));
   const rVal = isNaN(parseFloat(rDef)) ? '10' : String(parseFloat(rDef));
   const rSel = `<div class="pwrap"><select class="picker" id="r_${key}_${s}" data-prev-val="${rVal}" aria-label="Set ${s+1} reps" onchange="onPick(this,'${sq(ex.name)}',${s},'reps')">`+
@@ -2727,14 +2854,14 @@ function setRowHTML(ex, s, opts){
   const wOpts = weightOptions(ex);
   let wDef;
   if(done) wDef = done.w;
-  else if(logged[s-1]) wDef = logged[s-1].w;
+  else if(type==='W' && p) wDef = p.w;
+  else if(logged[s-1] && (type==='W' || logged[s-1].t!=='W')) wDef = logged[s-1].w;   // carry on from the set before, unless it was a warm-up
   else if(lastW!=='') wDef = lastW;
   else wDef = isDumbbell(ex) ? 10 : (isBodyweight(ex) ? 0 : 20);
   const wVal = isNaN(parseFloat(wDef)) ? '' : String(parseFloat(wDef));
   const id = `w_${key}_${s}`;
   const wSel = `<div class="pwrap"><select class="picker" id="${id}" data-prev-val="${wVal}" aria-label="Set ${s+1} weight" onchange="onPick(this,'${sq(ex.name)}',${s},'weight')">`+
     pickerOptsHTML(wOpts, wVal)+`</select></div>`;
-  const p = ls && ls.sets[s];
   return `<div class="${cls}">${idx}
     ${opts.noPrev ? '' : `<div class="c-prev">${p ? esc(p.w+' × '+p.reps) : '–'}</div>`}
     <div class="field c-w">${step(id,-1,'weight')}${wSel}${step(id,1,'weight')}</div>
@@ -2991,7 +3118,7 @@ function renderWorkoutsList(hist){
         </div>
         <div class="rv"><b>${st.sets} set${st.sets===1?'':'s'}</b>${st.vol?st.vol.toLocaleString()+' kg':''}</div>
       </div>
-      <div class="wk-exlist">${names.slice(0,show).map(n=>`<div class="wk-ex"><span>${s.exercises[n].filter(Boolean).length} × ${esc(n)}</span><span>${esc(bestSetTxt(n, s.exercises[n]))}</span></div>`).join('')}${names.length>show?`<div class="wk-more">${names.length-show} more</div>`:''}</div>
+      <div class="wk-exlist">${names.slice(0,show).map(n=>`<div class="wk-ex"><span>${working(s.exercises[n]).length ? working(s.exercises[n]).length+' × '+esc(n) : esc(n)+' (warm-up)'}</span><span>${esc(bestSetTxt(n, s.exercises[n]))}</span></div>`).join('')}${names.length>show?`<div class="wk-more">${names.length-show} more</div>`:''}</div>
     </button>`;
   });
   return h;
@@ -3014,8 +3141,8 @@ function renderSessionDetail(){
     const skey = (state.openSession+name).replace(/\W/g,'');
     const track = trackForName(name);
     const mult = sessMult(s, name);
-    const top = Math.max(...sets.filter(Boolean).map(x=>setMetric(track,x,mult)), 0);
-    const topLabel = track==='weight'
+    const top = Math.max(...working(sets).map(x=>setMetric(track,x,mult)), 0);
+    const topLabel = !working(sets).length ? 'warm-up only' : track==='weight'
       ? ('top '+top+' kg'+(mult>1?' (×'+mult+')':''))
       : track==='interval' ? (top+' rounds') : track==='time' ? ('best '+fmtTime(top)) : ('top '+top+' reps');
     h += `<div class="det-ex">
@@ -3036,7 +3163,7 @@ function renderSessionDetail(){
         fields = `<input class="dinput" id="hw_${skey}_${idx}" type="number" inputmode="decimal" value="${st.w}" onchange="saveHistEdit(${dq})"><span class="dunit">kg</span>
         <input class="dinput" id="hr_${skey}_${idx}" type="number" inputmode="numeric" value="${st.reps}" onchange="saveHistEdit(${dq})"><span class="dunit">reps</span>`;
       }
-      h += `<div class="det-set"><div class="di">${idx+1}</div>${fields}
+      h += `<div class="det-set"><button class="set-idx" ${track==='interval'?'disabled':''} onclick="openSetMenu({date:'${state.openSession}',name:'${sq(name)}',idx:${idx}})" aria-label="Set ${idx+1}, ${typeName(st.t).toLowerCase()}. Change type">${setChipHTML(i=>(sets[i]||{}).t||'', idx)}</button>${fields}
         <button class="ddel" onclick="deleteHistorySet('${state.openSession}','${sq(name)}',${idx})" aria-label="Delete set ${idx+1}">${ico('x','ic-sm')}</button></div>`;
     });
     if(track!=='interval') h += `<button class="det-add" onclick="addHistorySet('${state.openSession}','${sq(name)}')">${ico('plus','ic-xs')}<span>Add set</span></button>`;
@@ -3053,7 +3180,7 @@ function saveHistEdit(date, name, idx, skey, track){
   else if(track==='interval') obj = { rounds: val('hn_'+skey+'_'+idx)||0 };
   else obj = { w: val('hw_'+skey+'_'+idx)||0, reps: val('hr_'+skey+'_'+idx)||0 };
   const h=getHistory(); const s=h.find(x=>x.date===date);
-  if(s && s.exercises[name] && s.exercises[name][idx]){ s.exercises[name][idx]=obj; saveHistory(h); }
+  if(s && s.exercises[name] && s.exercises[name][idx]){ s.exercises[name][idx]=withType(obj, s.exercises[name][idx].t); saveHistory(h); }
   toast('Set updated');
 }
 
