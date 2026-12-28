@@ -321,6 +321,8 @@
   .timer-btn.primary { background: var(--accent); border-color: var(--accent); box-shadow: 0 8px 24px -6px color-mix(in srgb, var(--accent) 60%, transparent), var(--hi); }
   .timer-stop { margin-top: 20px; background: none; color: var(--muted); font-size: 13px; font-weight: 650; padding: 10px 16px; border-radius: 999px; }
   .timer-stop:active { background: var(--card); }
+  .timer-add { margin-top: 18px; background: none; color: var(--text); border: 1px solid var(--border2); border-radius: 999px; font-size: 14px; font-weight: 720; padding: 12px 20px; display: flex; align-items: center; gap: 8px; }
+  .timer-add:active { background: var(--card); transform: scale(0.97); }
   /* timed / interval start button */
   .time-btn { width: 100%; min-height: 58px; border-radius: var(--r-sm); background: var(--accent); color: #fff; font-weight: 800; font-size: 16px; display: flex; align-items: center; justify-content: center; gap: 9px; box-shadow: 0 6px 20px -6px color-mix(in srgb, var(--accent) 60%, transparent), var(--hi); transition: transform 0.18s var(--spring); margin-top: 2px; }
   .time-btn:active { transform: scale(0.975); }
@@ -716,6 +718,12 @@ function findBlockFor(blocks, exs, exName){
 }
 function loggedCount(name){ return (state.logged[name]||[]).filter(Boolean).length; }
 function extraFor(name){ return (state._extra && state._extra[name]) || 0; }
+// Sets this exercise has in THIS workout: programmed + any added, matching the
+// rows the card renders. "Done" means all of these, not just the programmed ones.
+function setTarget(ex){
+  if(trackOf(ex)==='interval') return 1;
+  return Math.max((+ex.sets||0) + extraFor(ex.name), (state.logged[ex.name]||[]).length);
+}
 
 // ---- history (keyed by exercise NAME → progress spans routines) ----
 function getHistory(){ return DB.get('workoutHistory', []); }
@@ -917,11 +925,13 @@ function beep(kind){
 }
 function phaseAccent(kind){ return kind==='rest' ? 'var(--cond)' : 'var(--accent)'; }
 // Run a queue of phases [{kind:'work'|'rest', label, seconds}]; auto-advances (hands-free).
-function startPhases(phases, onDone){
+// `more` ({names, at}) is set when the set just logged finished its exercise, so
+// the timer can offer "Add set" — go back to that exercise with one more set.
+function startPhases(phases, onDone, more){
   phases = (phases||[]).filter(p=>p && p.seconds>0);
   if(!phases.length){ if(onDone) onDone(); return; }
   clearInterval(timerInterval);
-  state.timer = { phases, idx:0, remaining: phases[0].seconds, total: phases[0].seconds, onDone: onDone||null };
+  state.timer = { phases, idx:0, remaining: phases[0].seconds, total: phases[0].seconds, onDone: onDone||null, more: more||null };
   render();
   timerInterval = setInterval(timerTick, 1000);
 }
@@ -945,7 +955,23 @@ function timerTick(){
   }
   updateTimerView();
 }
-function startTimer(seconds, nextLabel){ startPhases([{ kind:'rest', label: nextLabel||'Rest', seconds }]); }
+function startTimer(seconds, nextLabel, more){ startPhases([{ kind:'rest', label: nextLabel||'Rest', seconds }], null, more); }
+// From the timer: undo the move-on, add one more set (a round, for a superset)
+// and keep resting — the card behind is back on the same exercise.
+function timerAddSet(){
+  const t = state.timer; if(!t || !t.more) return;
+  const names = t.more.names;
+  if(names.length===2) addRound(names[0], names[1]); else addExtraSet(names[0]);
+  state.expanded = t.more.at; state.picked = true;
+  const ex = curEx(names[0]);
+  const lbl = names.length===2
+    ? 'Next: round '+setTarget(ex)+' · '+names.join(' + ')
+    : 'Next: '+names[0]+' · set '+setTarget(ex);
+  t.phases.forEach(ph=>{ if(ph.kind==='rest') ph.label = lbl; });
+  t.more = null;
+  persistSession(); render();
+  toast(names.length===2 ? 'Round added' : 'Set added');
+}
 function stopTimer(){ clearInterval(timerInterval); state.timer=null; render(); }
 function skipPhase(){
   const t = state.timer; if(!t) return;
@@ -1052,9 +1078,9 @@ function toggleBlock(primary, members){
 function val(id){ const el = document.getElementById(id); return el ? el.value.trim() : ''; }
 
 function blockIncomplete(exs, bl){
-  if(bl.type==='single'){ const ex=exs[bl.a]; return loggedCount(ex.name) < effSets(ex); }
+  if(bl.type==='single'){ const ex=exs[bl.a]; return loggedCount(ex.name) < setTarget(ex); }
   const A=exs[bl.a], B=exs[bl.b];
-  return loggedCount(A.name) < effSets(A) || loggedCount(B.name) < effSets(B);
+  return loggedCount(A.name) < setTarget(A) || loggedCount(B.name) < setTarget(B);
 }
 function advanceAfter(exs, blocks, block){
   const pos = blocks.indexOf(block);
@@ -1116,21 +1142,26 @@ function logSet(exName, setIdx, rest){
     }
     const ssRest = Math.max(A.rest, B.rest);
     let nextLabel;
-    if(loggedCount(A.name) >= effSets(A) && loggedCount(B.name) >= effSets(B)){
+    let more = null;
+    if(loggedCount(A.name) >= setTarget(A) && loggedCount(B.name) >= setTarget(B)){
+      more = { names:[A.name, B.name], at: block.a };
       nextLabel = advanceAfter(exs, blocks, block);
     } else {
       nextLabel = 'Round ' + (setIdx+2) + ': ' + A.name + ' + ' + B.name;
     }
-    startTimer(ssRest, nextLabel);
+    startTimer(ssRest, nextLabel, more);
     if(isPR) setTimeout(()=>toast(prMsg),300);
     return;
   }
 
   // ---- SINGLE ----
   const ex = exs[block.a];
-  let nextLabel = '';
-  if(loggedCount(ex.name) >= effSets(ex)) nextLabel = advanceAfter(exs, blocks, block);
-  startTimer(rest, nextLabel);
+  let nextLabel = '', more = null;
+  if(loggedCount(ex.name) >= setTarget(ex)){
+    more = { names:[ex.name], at: block.a };
+    nextLabel = advanceAfter(exs, blocks, block);
+  }
+  startTimer(rest, nextLabel, more);
   if(isPR) setTimeout(()=>toast(prMsg),300);
 }
 
@@ -1150,11 +1181,14 @@ function startWork(exName, setIdx){
   state.logged[exName][setIdx] = { sec: workSec };
   persistSession();
   const exs=sessionDay().exercises, blocks=buildBlocks(exs), block=findBlockFor(blocks,exs,exName);
-  let nextLabel = '';
-  if(loggedCount(exName) >= effSets(ex)) nextLabel = advanceAfter(exs, blocks, block);
+  let nextLabel = '', more = null;
+  if(loggedCount(exName) >= setTarget(ex)){
+    more = { names:[exName], at: block.a };
+    nextLabel = advanceAfter(exs, blocks, block);
+  }
   const phases = [{ kind:'work', label:exName, seconds:workSec }];
   if(+ex.rest>0) phases.push({ kind:'rest', label: nextLabel||'Rest', seconds:+ex.rest });
-  startPhases(phases);
+  startPhases(phases, null, more);
 }
 function startInterval(exName){
   const ex = curEx(exName); if(!ex) return;
@@ -2736,7 +2770,7 @@ function renderSession(){
   if(!dayDef){ state.day=null; return renderToday(); }
   const accent = dayDef.color;
   let totSets=0, totDone=0;
-  dayDef.exercises.forEach(ex=>{ const es=effSets(ex); totSets+=es; totDone += Math.min(loggedCount(ex.name), es); });
+  dayDef.exercises.forEach(ex=>{ const es=setTarget(ex); totSets+=es; totDone += Math.min(loggedCount(ex.name), es); });
   const pct = totSets? Math.round(totDone/totSets*100) : 0;
   const title = dayDef.express ? esc(dayDef.focus) : 'Day '+state.day+' · '+esc(dayDef.focus);
   let h = `<div style="--accent:${accent}">
@@ -2805,6 +2839,7 @@ function renderTimer(){
       <button class="timer-btn" onclick="addTimer(30)">+30s</button>
       <button class="timer-btn primary" onclick="skipPhase()">${t.idx<t.phases.length-1?'Skip'+ico('right','ic-sm'):'Done'}</button>
     </div>
+    ${t.more?`<button class="timer-add" onclick="timerAddSet()">${ico('plus','ic-sm')}${t.more.names.length===2?'Add another round':'Add another set'}</button>`:''}
     ${multi?`<button class="timer-stop" onclick="stopTimer()">Stop</button>`:''}
   </div>`;
 }
