@@ -131,6 +131,22 @@ not appended to the bottom — so adding a finisher mid-workout lands where you
 are. With nothing open it appends, and adding under a superset clears both
 halves of the pair.
 
+## Look and feel
+
+All styling is driven by the tokens at the top of the `<style>` block, defined
+once for light and once for dark:
+
+- Surfaces are flat (page → card → fill). Shadows are only for things that float.
+- `--ink` is the primary button, `--accent` marks where you are and progress, and
+  `--good` means logged.
+- A day's own colour appears only in its badge, never on buttons or text, so
+  any user-chosen colour works in both themes.
+
+**Programme → Settings → Appearance** picks System (default), Light or Dark. It's
+saved under its own `set_theme` key. The look never affects stored data:
+routines, sessions and backups have the same format, and older versions of the
+app can still read them.
+
 ## Reordering
 
 **Hold an exercise card's header, then drag it up or down.** This reorders the
