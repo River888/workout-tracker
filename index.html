@@ -264,6 +264,8 @@
   .pick-search:focus { outline: none; border-color: var(--accent); }
   .chip-row { display: flex; gap: 7px; overflow-x: auto; padding: 14px 0 5px; flex-shrink: 0; scrollbar-width: none; }
   .chip-row::-webkit-scrollbar { display: none; }
+  .keep-row { flex-shrink: 0; padding: 10px 2px 4px; }
+  .keep-row .si-d { margin-top: 2px; }
   .chip { flex-shrink: 0; background: var(--card2); border: 1px solid var(--border); color: var(--muted); border-radius: 999px; padding: 9px 14px; font-size: 12.5px; font-weight: 750; white-space: nowrap; transition: background 0.15s, color 0.15s, border-color 0.15s; }
   .chip.on { background: color-mix(in srgb, var(--mc, var(--cond)) 16%, var(--card2)); border-color: var(--mc, var(--cond)); color: var(--mc, var(--cond)); }
   .lib-list { overflow-y: auto; margin-top: 8px; flex: 1; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
@@ -780,6 +782,7 @@ function sessionFromState(){
     logged: state.logged, snap: state.snap, dbn: state.dbn,
     extra: state._extra || {}, notes: state.notes || {}, swaps: state.swaps || {},
     extraEx: state.extraEx || [], order: state.order || [],
+    keptSwaps: state.keptSwaps || {},
     expanded: state.expanded, picked: !!state.picked
   };
 }
@@ -798,6 +801,7 @@ function loadSessionIntoState(sess){
   state.swaps = sess.swaps || {};
   state.extraEx = sess.extraEx || [];
   state.order = sess.order || [];
+  state.keptSwaps = sess.keptSwaps || {};
   state.picked = !!sess.picked;
   state.startedAt = sess.startedAt || new Date().toISOString();
   state.resumeDate = sess.resumeDate || null;
@@ -1038,7 +1042,7 @@ function openDay(d){
     toast('Continuing today\'s workout');
     return;
   }
-  state.day=d; state.expanded=0; state.logged={}; state._extra={}; state.notes={}; state.swaps={}; state.extraEx=[]; state.order=[]; state.picked=false;
+  state.day=d; state.expanded=0; state.logged={}; state._extra={}; state.notes={}; state.swaps={}; state.extraEx=[]; state.order=[]; state.keptSwaps={}; state.picked=false;
   state.startedAt = new Date().toISOString(); state.resumeDate = null;
   // Seed each exercise's dumbbell mode + count from the last equivalent session, else defaults.
   state.snap = {}; state.dbn = {};
@@ -1296,6 +1300,12 @@ function openLibrary(cfg){
 }
 function closePicker(){ state.exPicker=null; render(); popNavUI(); }
 function pickerReadQ(){ const el=document.getElementById('exPickQ'); if(el && state.exPicker) state.exPicker.q = el.value; }
+// Toggled in the DOM rather than re-rendering, so the search box keeps focus.
+function pickerToggleKeep(btn){
+  const p = state.exPicker; if(!p) return;
+  p.keep = !p.keep;
+  btn.classList.toggle('on', p.keep); btn.setAttribute('aria-checked', p.keep);
+}
 function pickerSetMuscle(m){ pickerReadQ(); state.exPicker.muscle = m; render(); }
 // Filters in the DOM rather than re-rendering, so the search box keeps focus.
 function pickerFilter(){
@@ -1372,21 +1382,83 @@ function swapInSession(displayName, muscle, name){
   const ei = extras.findIndex(e=>e.name===displayName);
   if(ei >= 0){
     const rep = swapMerge(extras[ei], muscle, name); if(!rep) return;
+    if(isPromoted(displayName)) mutateRoutine((activeRoutine()||{}).id, r=>{
+      const d = r.days.find(x=>x.code===state.day); if(!d) return;
+      const j = d.exercises.findIndex(e=>e.name===displayName);
+      if(j>=0) d.exercises[j] = deepCopy(rep);
+    });
     extras[ei] = rep; seedExerciseModes(rep);
     renameInOrder(displayName, rep.name);
     persistSession();
-    return;
+    return rep.name;
   }
   const key = swapKeyFor(displayName);
-  const d = getDay(state.day); if(!d) return;
-  const orig = d.exercises.find(e=>e.name===key); if(!orig) return;
+  const kept = isSwapKept(displayName);
+  // a kept swap has already replaced the routine slot, so merge from the original
+  const orig = kept ? keptOriginal(key) : routineDayExs().find(e=>e.name===key);
+  if(!orig) return;
   const ex = swapMerge(orig, muscle, name); if(!ex) return;
   if(!state.swaps) state.swaps = {};
   if(ex.name === key) delete state.swaps[key];
   else state.swaps[key] = ex;
+  if(kept){
+    // carry the programme along: swapping back to the original undoes the keep
+    if(ex.name === key) restoreKeptSwap(key, displayName);
+    else replaceInRoutineDay(displayName, ex);
+  }
   seedExerciseModes(ex);
   renameInOrder(displayName, ex.name);
   persistSession();
+  return ex.name;
+}
+// ---- keeping a swap in the programme, for next time ----
+// state.swaps is left as-is, so the session and its history entry record a
+// normal swap. The routine slot is replaced; the original exercise is held in
+// state.keptSwaps (in-progress session only) so "this workout only" / undo can
+// put it back.
+function replaceInRoutineDay(fromName, ex){
+  return mutateRoutine((activeRoutine()||{}).id, r=>{
+    const d = r.days.find(x=>x.code===state.day); if(!d) return;
+    const j = d.exercises.findIndex(e=>e.name===fromName); if(j<0) return;
+    d.exercises[j] = deepCopy(ex);
+    d.exercises.forEach(e=>{ if(e.superset===fromName) e.superset = ex.name; });
+  });
+}
+function isSwapKept(displayName){
+  const key = isSwapped(displayName); if(!key) return false;
+  const names = routineDayExs().map(e=>e.name);
+  return names.includes(displayName) && !names.includes(key);
+}
+// The routine exercise a kept swap replaced. Falls back to the library if the
+// session was reopened from history (keptSwaps isn't part of a saved session).
+function keptOriginal(key){
+  const k = state.keptSwaps && state.keptSwaps[key];
+  if(k) return k;
+  const m = muscleOf(key), e = m && libEntry(m, key);
+  return e ? libToExercise(m, e) : null;
+}
+function keepSwap(displayName){
+  const key = isSwapped(displayName); if(!key || isSwapKept(displayName)) return false;
+  const orig = routineDayExs().find(e=>e.name===key); if(!orig) return false;
+  if(!state.keptSwaps) state.keptSwaps = {};
+  state.keptSwaps[key] = deepCopy(orig);
+  return replaceInRoutineDay(key, state.swaps[key]);
+}
+function restoreKeptSwap(key, displayName){
+  const orig = keptOriginal(key);
+  if(!orig){ toast('Edit the routine to change '+displayName+' back'); return false; }
+  replaceInRoutineDay(displayName, orig);
+  if(state.keptSwaps) delete state.keptSwaps[key];
+  return true;
+}
+function keepSwapClick(displayName){
+  if(keepSwap(displayName)) toast(displayName+' is now in your programme');
+  persistSession(); render();
+}
+function unkeepSwap(displayName){
+  const key = isSwapped(displayName);
+  if(key && isSwapKept(displayName) && restoreKeptSwap(key, displayName)) toast(key+' is back in your programme');
+  persistSession(); render();
 }
 // ---- reordering, for this workout only ----
 // Works on BLOCKS, not individual exercises, so a superset pair moves together.
@@ -1576,7 +1648,7 @@ function dragDrop(){
 
 // ---- extra exercises, added for this workout only ----
 function isExtra(name){ return (state.extraEx||[]).some(e=>e.name===name); }
-function addSessionExercise(muscle, name){
+function addSessionExercise(muscle, name, keep){
   const entry = libEntry(muscle, name); if(!entry) return false;
   const ex = libToExercise(muscle, entry);
   const d = sessionDay();
@@ -1594,22 +1666,76 @@ function addSessionExercise(muscle, name){
   const nd = sessionDay();
   const i = nd.exercises.findIndex(e=>e.name===ex.name);
   if(i>=0){ state.expanded = i; state.picked = true; }   // the new card is now where you are
+  if(keep) promoteExtra(ex.name);
   persistSession();
   return true;
+}
+// ---- keeping an added exercise in the programme, for next time ----
+// The exercise stays in state.extraEx, so today's session (and the history entry
+// it becomes) is recorded exactly as any on-the-fly addition. A copy is also
+// written into the routine day; sessionDay() hides that copy while the extra is
+// present, so it never shows twice. Next workout it's simply part of the day.
+function routineDayExs(){ const d = getDay(state.day); return d ? d.exercises : []; }
+function isPromoted(name){ return isExtra(name) && routineDayExs().some(e=>e.name===name); }
+function promoteExtra(name){
+  const ex = (state.extraEx||[]).find(e=>e.name===name); if(!ex) return false;
+  if(isPromoted(name)) return true;
+  const rid = (activeRoutine()||{}).id;
+  // Anchor on the nearest earlier card that's a routine exercise (mapping a
+  // swap back to its routine slot), and insert after that card's whole block so
+  // a superset pair is never split.
+  const sd = (sessionDay()||{exercises:[]}).exercises;
+  const routineNames = new Set(routineDayExs().map(e=>e.name));
+  let anchor = null;
+  for(let i = sd.findIndex(e=>e.name===name) - 1; i >= 0; i--){
+    const n = sd[i].name;
+    if(isExtra(n) && !isPromoted(n)) continue;   // today-only cards aren't in the routine
+    const key = swapKeyFor(n);
+    if(routineNames.has(n)){ anchor = n; break; }
+    if(routineNames.has(key)){ anchor = key; break; }
+  }
+  return mutateRoutine(rid, r=>{
+    const d = r.days.find(x=>x.code===state.day); if(!d) return;
+    const copy = deepCopy(ex);
+    let at = 0;   // nothing routine-side before it → it goes first
+    if(anchor){
+      const blocks = buildBlocks(d.exercises);
+      const bl = findBlockFor(blocks, d.exercises, anchor);
+      at = bl ? Math.max(bl.a, bl.type==='ss' ? bl.b : bl.a) + 1 : d.exercises.length;
+    }
+    d.exercises.splice(at, 0, copy);
+  });
+}
+function unpromoteExtra(name){
+  if(!isPromoted(name)) return false;
+  return mutateRoutine((activeRoutine()||{}).id, r=>{
+    const d = r.days.find(x=>x.code===state.day); if(!d) return;
+    d.exercises = d.exercises.filter(e=>e.name!==name);
+  });
+}
+function keepExtra(name){
+  if(promoteExtra(name)) toast(name+' added to your programme');
+  persistSession(); render();
+}
+function unkeepExtra(name){
+  if(unpromoteExtra(name)) toast(name+' is back to this workout only');
+  persistSession(); render();
 }
 function removeSessionExercise(name){
   const done = (state.logged[name]||[]).filter(Boolean).length;
   if(done && !confirm('Remove '+name+'? '+done+' logged set'+(done===1?'':'s')+' will be discarded.')) return;
+  const wasKept = unpromoteExtra(name);
   state.extraEx = (state.extraEx||[]).filter(e=>e.name!==name);
   if(state.order) state.order = state.order.filter(n=>n!==name);
   delete state.logged[name];
   if(state.notes) delete state.notes[name];
   if(state._extra) delete state._extra[name];
   persistSession(); render();
-  toast(name+' removed');
+  toast(name+' removed'+(wasKept?' from this workout and your programme':''));
 }
 function revertSwap(displayName){
   const key = swapKeyFor(displayName);
+  if(isSwapKept(displayName) && !restoreKeptSwap(key, displayName)) return;
   if(state.swaps) delete state.swaps[key];
   persistSession(); render();
   toast('Reverted to '+key);
@@ -1624,7 +1750,8 @@ function sessionDay(){
   const order = state.order || [];
   if(!keys.length && !extra.length && !order.length) return d;
   const rename = {}; keys.forEach(k=>{ rename[k] = sw[k].name; });
-  const exercises = d.exercises.map(e => Object.assign({}, sw[e.name] || e));
+  const extraNames = new Set(extra.map(e=>e.name));
+  const exercises = d.exercises.filter(e=>!extraNames.has(e.name)).map(e => Object.assign({}, sw[e.name] || e));
   exercises.forEach(e=>{ if(e.superset && rename[e.superset]) e.superset = rename[e.superset]; });
   extra.forEach(e => exercises.push(Object.assign({}, e)));
   if(order.length){
@@ -1648,15 +1775,19 @@ function choosePickerItem(muscle, name){
     });
     state.exPicker=null; render(); popNavUI(); toast(name+' added');
   } else if(p.mode==='addSession'){
-    const ok = addSessionExercise(muscle, name);
+    const ok = addSessionExercise(muscle, name, !!p.keep);
     state.exPicker=null; render(); popNavUI();
-    if(ok) toast(name+' added to this workout');
+    if(ok) toast(name+(p.keep ? ' added — and kept in your programme' : ' added to this workout'));
   } else if(p.mode==='swapEdit'){
     swapExerciseAt(p.routineId, p.code, p.idx, muscle, name);
     state.exPicker=null; render(); popNavUI(); toast('Swapped to '+name);
   } else {
-    swapInSession(p.origName, muscle, name);
-    state.exPicker=null; render(); popNavUI(); toast('Swapped to '+name);
+    const now = swapInSession(p.origName, muscle, name);
+    let kept = false;
+    if(now && p.keep) kept = isExtra(now) ? promoteExtra(now) : keepSwap(now);
+    persistSession();
+    state.exPicker=null; render(); popNavUI();
+    toast('Swapped to '+name+(kept ? ' — and kept in your programme' : ''));
   }
 }
 // Exercises previously added on the fly to this day — most recent first, deduped,
@@ -1682,7 +1813,7 @@ function renderExPicker(){
   const groups = p.muscle==='__all__' ? withEntries : [p.muscle].filter(m=>EXERCISE_LIBRARY[m]);
   const adding = p.mode==='add' || p.mode==='addSession';
   const title = adding ? 'Add exercise' : 'Swap '+esc(p.origName||'');
-  const sub = p.mode==='addSession' ? 'Added to this workout only'
+  const sub = p.mode==='addSession' ? 'Added to this workout'
     : p.mode==='add' ? 'Pick from the exercise library'
     : 'Same muscle group — pick a replacement';
   let chips = `<button class="chip ${p.muscle==='__all__'?'on':''}" onclick="pickerSetMuscle('__all__')">All</button>`;
@@ -1737,6 +1868,11 @@ function renderExPicker(){
         <input class="pick-search" id="exPickQ" placeholder="Search exercises…" value="${esc(p.q||'')}" oninput="pickerFilter()" autocomplete="off">
       </div>
       <div class="chip-row">${chips}</div>
+      ${(p.mode==='addSession' || p.mode==='swapSession') ? `<div class="set-item keep-row">
+        <div style="flex:1"><div class="si-t">Keep in programme</div>
+          <div class="si-d">${p.mode==='addSession' ? 'Also add it to' : 'Also swap it in'} Day ${esc(state.day)} for next time</div></div>
+        <button class="switch ${p.keep?'on':''}" role="switch" aria-checked="${!!p.keep}" onclick="pickerToggleKeep(this)"></button>
+      </div>` : ''}
       <div class="lib-list" id="exPickList">${list}
         <div class="empty-ex" id="exPickEmpty" hidden>No exercises match that search.</div>
       </div>
@@ -1745,7 +1881,7 @@ function renderExPicker(){
 }
 // Marks a card whose exercise was substituted for, or added to, this workout.
 function swapTagHTML(ex){
-  if(isExtra(ex.name)) return `<span class="swap-tag added" title="Added to this workout only">${ico('plus','ic-xs')}ADDED</span>`;
+  if(isExtra(ex.name)) return `<span class="swap-tag added" title="${isPromoted(ex.name)?'Added today, kept in your programme':'Added to this workout only'}">${ico('plus','ic-xs')}ADDED</span>`;
   const orig = isSwapped(ex.name);
   return orig ? `<span class="swap-tag" title="Swapped in for ${esc(orig)}">${ico('swap','ic-xs')}SWAP</span>` : '';
 }
@@ -1759,11 +1895,15 @@ function swapClick(ex){
 }
 // "swapped in for X" / "added today" note, shown under the actions.
 function exStatusHTML(ex){
+  if(isPromoted(ex.name))
+    return `<div class="swap-note">Added · in your programme from next time · <button class="linkish" onclick="unkeepExtra('${sq(ex.name)}')">this workout only</button> · <button class="linkish" onclick="removeSessionExercise('${sq(ex.name)}')">remove</button></div>`;
   if(isExtra(ex.name))
-    return `<div class="swap-note">Added for this workout only · <button class="linkish" onclick="removeSessionExercise('${sq(ex.name)}')">remove</button></div>`;
+    return `<div class="swap-note">Added for this workout only · <button class="linkish" onclick="keepExtra('${sq(ex.name)}')">keep in programme</button> · <button class="linkish" onclick="removeSessionExercise('${sq(ex.name)}')">remove</button></div>`;
   const orig = isSwapped(ex.name);
+  if(orig && isSwapKept(ex.name))
+    return `<div class="swap-note">Swapped in for <b>${esc(orig)}</b> · in your programme from next time · <button class="linkish" onclick="unkeepSwap('${sq(ex.name)}')">this workout only</button> · <button class="linkish" onclick="revertSwap('${sq(ex.name)}')">undo</button></div>`;
   if(orig)
-    return `<div class="swap-note">Swapped in for <b>${esc(orig)}</b> · <button class="linkish" onclick="revertSwap('${sq(ex.name)}')">undo</button></div>`;
+    return `<div class="swap-note">Swapped in for <b>${esc(orig)}</b> · <button class="linkish" onclick="keepSwapClick('${sq(ex.name)}')">keep in programme</button> · <button class="linkish" onclick="revertSwap('${sq(ex.name)}')">undo</button></div>`;
   return '';
 }
 // Single exercise — Add set / Swap / Note across one row.
