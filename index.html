@@ -3,493 +3,461 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#07080a">
+<meta name="theme-color" content="#F2F3F5">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Workout">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.svg">
 <title>Workout Tracker</title>
+<script>
+  // Appearance: 'system' (default) | 'light' | 'dark', stored under its own key and
+  // resolved here so the first paint is already right.
+  var _themePref = 'system', _darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
+  try { _themePref = JSON.parse(localStorage.getItem('set_theme')) || 'system'; } catch(e){}
+  function applyTheme(pref){
+    if(pref) _themePref = pref;
+    var dark = _themePref==='dark' || (_themePref!=='light' && _darkMQ.matches);
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    document.querySelector('meta[name="theme-color"]').content = dark ? '#0D0E10' : '#F2F3F5';
+    // iOS only offers white-on-page status text; use it in dark, the standard bar in light
+    document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content = dark ? 'black-translucent' : 'default';
+  }
+  applyTheme();
+  if(_darkMQ.addEventListener) _darkMQ.addEventListener('change', function(){ applyTheme(); });
+</script>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  /* ---- Theme tokens. <html data-theme> is always set to light or dark by applyTheme(). ----
+     Rules of the system:
+     - surfaces are flat: page < card < fill. No gradients, no glows; shadow only on things that float.
+     - --ink is the primary button. --accent marks "where you are" and progress. --good means logged.
+     - a routine day's own colour (--day) appears only in its badge, never on controls or text. */
   :root {
-    color-scheme: dark;                 /* native dark select dropdowns, scrollbars, caret */
-    /* surfaces */
-    --bg: #07080a; --bg2: #0c0e12; --card: #13151a; --card2: #191c22; --elev: #22262e;
-    --border: #20242b; --border2: #2d323c;
-    --hair: rgba(255,255,255,0.06);
-    --glass: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.012) 58%, rgba(255,255,255,0));
-    /* text */
-    --text: #f3f5f8; --muted: #9aa3b2; --dim: #626c7c;
-    /* accents */
-    --push: #FF6B2C; --pull: #2B8AF0; --cond: #2BD47B; --pr: #FFC93C;
-    --danger: #FF6B6B;
-    --accent: var(--push);              /* default so accent rules still resolve outside a session */
-    /* geometry */
-    --r-xl: 28px; --r: 20px; --r-sm: 14px; --r-xs: 10px;
-    /* elevation */
-    --sh-1: 0 1px 2px rgba(0,0,0,0.35);
-    --sh-2: 0 2px 6px rgba(0,0,0,0.3), 0 14px 36px rgba(0,0,0,0.42);
-    --sh-3: 0 -18px 60px rgba(0,0,0,0.62);
-    --hi: inset 0 1px 0 rgba(255,255,255,0.07);
-    /* motion */
+    color-scheme: light;
+    --bg: #F2F3F5; --card: #FFFFFF; --fill: #EDEFF2; --fill2: #E1E4E9; --line: #E4E6EB;
+    --text: #14161A; --muted: #565C67; --dim: #6D7480;
+    --ink: #14161A; --on-ink: #FFFFFF;
+    --accent: #D4420A; --accent-soft: #FBE9E1;
+    --good: #178A4A; --on-good: #FFFFFF; --good-text: #127140; --good-soft: #E3F4EA;
+    --pr: #8A5D00; --pr-soft: #FBF0D6;
+    --danger: #C22F2B; --danger-soft: #FBE9E8;
+    --bar: rgba(255,255,255,0.9); --scrim: rgba(15,17,21,0.45);
+    --float: 0 10px 30px rgba(20,22,26,0.18);
+    --r-lg: 22px; --r: 16px; --r-sm: 12px; --r-xs: 10px;
     --ease: cubic-bezier(.32,.72,0,1);
-    --spring: cubic-bezier(.34,1.4,.64,1);
-    /* layout */
-    --safe-b: env(safe-area-inset-bottom, 0px);
-    --safe-t: env(safe-area-inset-top, 0px);
-    --nav-h: calc(72px + var(--safe-b));
+    --safe-b: env(safe-area-inset-bottom, 0px); --safe-t: env(safe-area-inset-top, 0px);
+    --nav-h: calc(58px + var(--safe-b));
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;                 /* native dark select dropdowns, scrollbars, caret */
+    --bg: #0D0E10; --card: #191B1E; --fill: #26292E; --fill2: #33373D; --line: #2A2D32;
+    --text: #F4F5F7; --muted: #A9AFB9; --dim: #8A919C;
+    --ink: #F4F5F7; --on-ink: #14161A;
+    --accent: #FF7A3D; --accent-soft: #38231A;
+    --good: #34C46F; --on-good: #06210F; --good-text: #4FD386; --good-soft: #17301F;
+    --pr: #F0C04C; --pr-soft: #332A14;
+    --danger: #FF7C76; --danger-soft: #371E1E;
+    --bar: rgba(19,20,23,0.92); --scrim: rgba(0,0,0,0.62);
+    --float: 0 12px 36px rgba(0,0,0,0.55);
   }
   html, body { background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif; }
-  body {
-    max-width: 520px; margin: 0 auto; padding-bottom: calc(var(--nav-h) + 22px);
-    min-height: 100vh; min-height: 100dvh; -webkit-text-size-adjust: 100%;
-    letter-spacing: -0.011em;
-    background:
-      radial-gradient(135% 56% at 50% -8%, #171a21 0%, rgba(23,26,33,0) 62%),
-      radial-gradient(85% 38% at 104% -2%, rgba(43,138,240,0.07), transparent 70%),
-      var(--bg);
-    background-attachment: fixed;
-  }
-  button { font-family: inherit; cursor: pointer; border: none; color: inherit; }
-  input, select, textarea { font-family: inherit; font-size: 16px; }
+  body { max-width: 520px; margin: 0 auto; padding-bottom: calc(var(--nav-h) + 20px); min-height: 100vh; min-height: 100dvh; -webkit-text-size-adjust: 100%; font-size: 15px; line-height: 1.4; }
+  button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; line-height: 1.25; }
+  input, select, textarea { font-family: inherit; font-size: 16px; color: inherit; }
   select { cursor: pointer; }
   svg { display: block; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .ic { width: 20px; height: 20px; flex-shrink: 0; }
   .ic-sm { width: 16px; height: 16px; flex-shrink: 0; }
   .ic-xs { width: 13px; height: 13px; flex-shrink: 0; }
-  .num { font-variant-numeric: tabular-nums; }
   .hidden { display: none !important; }
   [hidden] { display: none !important; }   /* author display rules would otherwise beat the UA default */
 
-  /* Header */
-  .header { padding: max(30px, calc(var(--safe-t) + 20px)) 20px 14px; }
-  .header .eyebrow { font-size: 11px; letter-spacing: 0.14em; color: var(--dim); text-transform: uppercase; margin-bottom: 8px; font-weight: 700; }
-  .header h1 { font-size: 34px; font-weight: 800; letter-spacing: -0.038em; line-height: 1.02; }
-  .header .sub { margin-top: 7px; font-size: 14.5px; color: var(--muted); letter-spacing: -0.01em; }
+  /* ---- Page furniture ---- */
+  .header { padding: max(24px, calc(var(--safe-t) + 14px)) 16px 14px; }
+  .header h1 { font-size: 32px; font-weight: 750; letter-spacing: -0.025em; line-height: 1.1; }
+  .header .sub { margin-top: 3px; font-size: 15px; color: var(--muted); }
+  .pad { padding: 0 12px 12px; }
+  .sec-label { font-size: 18px; font-weight: 700; letter-spacing: -0.015em; padding: 0 4px; margin: 26px 0 10px; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .sec-label > span { font-size: 13px; font-weight: 500; letter-spacing: 0; color: var(--muted); }
+  .sec-note { font-size: 13px; color: var(--muted); padding: 0 4px; margin: -5px 0 10px; }
+  .label { font-size: 13px; color: var(--muted); font-weight: 650; }
+  .panel { background: var(--card); border-radius: var(--r); padding: 16px; margin-bottom: 10px; }
+  .panel h4 { font-size: 16px; font-weight: 650; }
+  .panel p { font-size: 14px; color: var(--muted); line-height: 1.5; margin-top: 3px; }
 
-  /* Day cards */
-  .pad { padding: 8px 16px 16px; }
-  .day-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-  .day-btn {
-    padding: 17px 13px 15px; border-radius: var(--r);
-    color: #fff; font-weight: 700; text-align: left;
-    position: relative; overflow: hidden; isolation: isolate;
-    background: var(--dc, #333);
-    box-shadow: 0 8px 22px -10px color-mix(in srgb, var(--dc, #333) 70%, transparent),
-                var(--sh-1), inset 0 1px 0 rgba(255,255,255,0.2);
-    transition: transform 0.2s var(--spring), box-shadow 0.2s;
-  }
-  .day-btn::before { content: ''; position: absolute; inset: 0; z-index: -1;
-    background: linear-gradient(158deg, rgba(255,255,255,0.26), rgba(255,255,255,0.02) 46%, rgba(0,0,0,0.3)); }
-  .day-btn:active { transform: scale(0.955); }
-  .day-btn .big { font-size: 21px; letter-spacing: -0.035em; line-height: 1; }
-  .day-btn .small { font-size: 12px; opacity: 0.93; font-weight: 650; margin-top: 5px; letter-spacing: -0.012em; }
-  .day-btn .meta { font-size: 10px; opacity: 0.8; margin-top: 11px; font-weight: 600; display: flex; align-items: center; gap: 4px; }
-  .day-btn .meta .ic-xs { opacity: 0.9; }
-  .routine-name { font-size: 13px; color: var(--muted); margin: 2px 0 16px; display: flex; align-items: center; gap: 8px; font-weight: 550; }
-  .routine-name .ic-sm { color: var(--dim); }
-  .express-note { font-size: 12.5px; color: var(--dim); line-height: 1.55; margin-bottom: 12px; }
+  /* A routine day's identity: the only place its colour is used */
+  .badge { min-width: 42px; height: 42px; padding: 0 6px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 750; flex-shrink: 0; }
+  .badge.sm { min-width: 32px; height: 32px; border-radius: 9px; font-size: 14px; }
 
-  /* Section labels */
-  .label { font-size: 10px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.12em; font-weight: 700; }
-  .sec-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.12em; font-weight: 750; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  /* Grouped rows (days, recent sessions, schedule) */
+  .rows { background: var(--card); border-radius: var(--r); overflow: hidden; }
+  .row { display: flex; align-items: center; gap: 13px; width: 100%; min-height: 66px; padding: 12px 14px; text-align: left; position: relative; transition: background 0.12s; }
+  button.row:active { background: var(--fill); }
+  .row + .row::before { content: ''; position: absolute; top: 0; right: 0; left: 69px; height: 1px; background: var(--line); }
+  .row.plain { min-height: 50px; } .row.plain + .row.plain::before { left: 14px; }
+  .row .rt { flex: 1; min-width: 0; }
+  .row .r1 { font-size: 16px; font-weight: 650; letter-spacing: -0.01em; }
+  .row .r2 { font-size: 13px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .r2.now { color: var(--accent); font-weight: 600; }
+  .row .rv { font-size: 13px; color: var(--muted); text-align: right; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+  .row .rv b { display: block; font-size: 15px; font-weight: 650; color: var(--text); }
+  .row > .ic-sm { color: var(--dim); }
 
-  /* Exercise list (session) */
-  .sess-head { padding: max(14px, calc(var(--safe-t) + 8px)) 18px 14px; position: sticky; top: 0; z-index: 20;
-    background: linear-gradient(var(--bg) 62%, color-mix(in srgb, var(--bg) 70%, transparent) 88%, transparent);
-    backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3); }
-  .sess-head .back { color: var(--muted); font-size: 14px; font-weight: 650; background: color-mix(in srgb, var(--card) 85%, transparent); border: 1px solid var(--border); padding: 9px 15px 9px 11px; border-radius: 999px; display: inline-flex; align-items: center; gap: 5px; transition: transform 0.18s var(--spring), background 0.15s; }
-  .sess-head .back:active { background: var(--elev); transform: scale(0.95); }
-  .sess-head h2 { font-size: 26px; font-weight: 800; letter-spacing: -0.035em; line-height: 1.08; }
-  .sess-head .muscles { font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.07em; margin-top: 5px; line-height: 1.5; font-weight: 650; }
-  .sess-headrow { display: flex; align-items: center; gap: 16px; margin-top: 14px; }
-  .sess-headrow .st { flex: 1; min-width: 0; }
-  /* circular session progress */
-  .ring { position: relative; width: 56px; height: 56px; flex-shrink: 0; }
-  .ring svg { transform: rotate(-90deg); }
-  .ring .rbg { fill: none; stroke: var(--card2); stroke-width: 5; }
-  .ring .rfg { fill: none; stroke: var(--accent); stroke-width: 5; stroke-linecap: round;
-    filter: drop-shadow(0 0 5px color-mix(in srgb, var(--accent) 55%, transparent)); }
-  .ring .rtx { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-    font-size: 13px; font-weight: 800; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+  /* Stats: shared by the week card and a session's detail */
+  .stats { display: flex; }
+  .stat { flex: 1; min-width: 0; }
+  .stat b { display: block; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .stat b i { font-style: normal; font-size: 13px; font-weight: 550; color: var(--muted); letter-spacing: 0; margin-left: 2px; }
+  .stat span { font-size: 13px; color: var(--muted); }
 
-  .ex-card { background: var(--glass), var(--card); border: 1px solid var(--border); border-radius: var(--r); margin: 10px 16px; overflow: hidden; box-shadow: var(--sh-1); transition: border-color 0.2s, box-shadow 0.2s; }
-  .ex-card.done { border-color: color-mix(in srgb, var(--cond) 30%, var(--border)); }
-  .ex-card.open { border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); box-shadow: var(--sh-2), 0 0 0 1px color-mix(in srgb, var(--accent) 26%, transparent); }
-  .ex-card.ss-card.open { border-color: color-mix(in srgb, var(--accent) 66%, var(--border)); }
-  .ex-top { display: flex; align-items: center; padding: 15px 16px; gap: 13px; }
-  .ex-num { width: 36px; height: 36px; border-radius: 12px; background: var(--elev); display: flex; align-items: center; justify-content: center; font-size: 14.5px; font-weight: 800; color: var(--dim); flex-shrink: 0; box-shadow: var(--hi); transition: background 0.2s, color 0.2s; }
-  .ex-num.active { color: #fff; box-shadow: 0 5px 16px -3px color-mix(in srgb, var(--accent) 60%, transparent), var(--hi); }
-  .ex-num.complete { background: var(--cond); color: #06210f; box-shadow: 0 5px 16px -4px color-mix(in srgb, var(--cond) 55%, transparent); }
+  /* This week */
+  .week-t { font-size: 16px; font-weight: 650; margin-bottom: 12px; }
+  .week { display: grid; grid-template-columns: repeat(7, 1fr); margin: 0 -4px 16px; }
+  .wd { display: flex; flex-direction: column; align-items: center; gap: 7px; font-size: 12px; font-weight: 550; color: var(--dim); }
+  .wd .dot { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; color: var(--muted); background: var(--fill); font-variant-numeric: tabular-nums; }
+  .wd.future .dot { background: none; color: var(--dim); }
+  .wd.today { color: var(--text); font-weight: 700; }
+  .wd.today .dot { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--accent); }
+  .wd .dot.hit { font-weight: 750; }
+
+  /* Workout in progress */
+  .resume-card { background: var(--card); border-radius: var(--r); padding: 14px; margin-bottom: 10px; display: flex; align-items: center; gap: 13px; }
+  .resume-card .rt { flex: 1; min-width: 0; }
+  .resume-card .rlbl { font-size: 13px; font-weight: 650; color: var(--accent); }
+  .resume-card .rname { font-size: 17px; font-weight: 700; letter-spacing: -0.015em; }
+  .resume-card .rmeta { font-size: 13px; color: var(--muted); margin-top: 1px; }
+
+  /* ---- Buttons: one primary, one quiet, one destructive ---- */
+  .btn, .backup-btn, .rt-btn, .ghost-btn, .danger-btn, .add-block, .add-ex-btn, .det-add, .finish-btn, .seg-btn, .modal-actions button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 16px;
+    border-radius: var(--r-sm); background: var(--fill); color: var(--text); font-size: 15px; font-weight: 650; transition: background 0.12s, opacity 0.12s, transform 0.12s; }
+  .btn:active, .backup-btn:active, .rt-btn:active, .ghost-btn:active, .add-block:active, .add-ex-btn:active, .det-add:active, .modal-actions button:active { background: var(--fill2); }
+  .btn.primary, .finish-btn, .rt-btn.primary, .modal-actions button.primary { background: var(--ink); color: var(--on-ink); }
+  .btn.primary:active, .finish-btn:active, .rt-btn.primary:active, .modal-actions button.primary:active { background: var(--ink); opacity: 0.82; transform: scale(0.985); }
+  .danger-btn, .rt-btn.warn, .modal-actions button.warn { background: var(--danger-soft); color: var(--danger); }
+  .danger-btn:active, .rt-btn.warn:active { opacity: 0.75; }
+  .backup-btn, .ghost-btn, .danger-btn { flex: 1; }
+  .add-block { background: var(--card); width: 100%; margin-bottom: 10px; min-height: 52px; border-radius: var(--r); }
+  .linkish { color: var(--text); font-size: 13px; font-weight: 650; text-decoration: underline; text-decoration-color: var(--dim); text-underline-offset: 3px; padding: 8px 2px; }
+
+  /* ---- Compact sticky header (session, detail, routine screens) ---- */
+  .sess-head { position: sticky; top: 0; z-index: 20; background: var(--bg); padding: calc(max(var(--safe-t), 6px) + 4px) 12px 10px; }
+  .sess-headrow { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+  .back { width: 44px; height: 44px; margin-left: -6px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .back:active { background: var(--fill); }
+  .back .ic { stroke-width: 2.4; }
+  .sess-head .st { flex: 1; min-width: 0; }
+  .sess-head h2 { font-size: 19px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sess-head .muscles { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sess-count { text-align: right; font-size: 13px; color: var(--muted); flex-shrink: 0; font-variant-numeric: tabular-nums; padding-right: 4px; }
+  .sess-count b { font-size: 19px; font-weight: 700; color: var(--text); letter-spacing: -0.02em; }
+  .sess-bar { height: 4px; border-radius: 4px; background: var(--fill2); margin: 8px 4px 0; overflow: hidden; }
+  .sess-bar i { display: block; height: 100%; border-radius: 4px; background: var(--accent); transition: width 0.3s var(--ease); }
+  .sess-bar.full i { background: var(--good); }
+
+  /* ---- Exercise cards ---- */
+  .ex-card { background: var(--card); border-radius: var(--r); margin: 10px 12px; overflow: hidden; }
+  .ex-top { display: flex; align-items: center; padding: 14px 10px 14px 14px; gap: 12px; cursor: grab; }
+  .ex-num { width: 32px; height: 32px; border-radius: 50%; background: var(--fill); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: var(--muted); flex-shrink: 0; font-variant-numeric: tabular-nums; }
+  .ex-num.active { background: var(--ink); color: var(--on-ink); }
+  .ex-num.complete { background: var(--good); color: var(--on-good); }
   .ex-num .ic-sm { stroke-width: 3; }
-  .ex-name { font-weight: 680; font-size: 16px; line-height: 1.25; letter-spacing: -0.02em; }
-  .ex-equip { font-size: 12px; color: var(--dim); margin-top: 3px; }
-  .ex-target { font-weight: 800; font-size: 15px; text-align: right; flex-shrink: 0; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; }
-  .ex-target.ss-rest { display: flex; align-items: center; gap: 5px; justify-content: flex-end; }
-  .ex-rest { font-size: 11px; color: var(--dim); margin-top: 3px; text-align: right; white-space: nowrap; display: flex; align-items: center; gap: 4px; justify-content: flex-end; }
-  .tag { font-size: 9px; font-weight: 800; padding: 3px 7px; border-radius: 6px; letter-spacing: 0.07em; margin-left: 7px; vertical-align: middle; display: inline-flex; align-items: center; gap: 3px; }
-  .ss-tag { margin-left: 7px; font-size: 9px; background: color-mix(in srgb, var(--accent) 28%, var(--elev)); color: #fff; padding: 3px 7px; border-radius: 6px; vertical-align: middle; letter-spacing: 0.07em; font-weight: 800; }
-  .ss-plus { color: var(--dim); margin: 0 3px; font-weight: 700; }
-  .chev { color: var(--dim); flex-shrink: 0; display: flex; transition: transform 0.28s var(--ease); }
-  .express-tag { font-size: 9.5px; font-weight: 800; background: color-mix(in srgb, #9C7BFF 22%, var(--elev)); color: #c7b6ff; padding: 3px 8px; border-radius: 6px; letter-spacing: 0.06em; margin-left: 8px; vertical-align: middle; }
-  .swap-tag { font-size: 9px; font-weight: 800; background: color-mix(in srgb, var(--pr) 20%, var(--elev)); color: var(--pr); padding: 3px 7px; border-radius: 6px; letter-spacing: 0.07em; margin-left: 7px; vertical-align: middle; display: inline-flex; align-items: center; gap: 3px; }
-  .swap-tag.added { background: color-mix(in srgb, var(--cond) 20%, var(--elev)); color: var(--cond); }
+  .ex-main { flex: 1; min-width: 0; }
+  .ex-name { font-weight: 650; font-size: 16px; line-height: 1.28; letter-spacing: -0.012em; }
+  .ex-meta { font-size: 13px; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .pips { display: flex; gap: 4px; margin-top: 8px; }
+  .pips i { height: 4px; width: 20px; border-radius: 4px; background: var(--fill2); }
+  .pips i.on { background: var(--good); }
+  .ss-plus { color: var(--dim); font-weight: 500; }
+  .ex-side { display: flex; align-items: center; color: var(--dim); }
+  .chev { color: var(--dim); display: flex; transition: transform 0.22s var(--ease); }
+  .grip { display: flex; padding: 8px 4px; opacity: 0.6; }
+  .tag, .ss-tag, .express-tag, .swap-tag, .rt-badge, .li-cur, .li-prev { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 600; letter-spacing: 0; line-height: 1; background: var(--fill); color: var(--muted); padding: 4px 7px; border-radius: 6px; margin-left: 7px; vertical-align: 1px; white-space: nowrap; }
+  .swap-tag { background: var(--pr-soft); color: var(--pr); }
+  .swap-tag.added, .rt-badge, .li-cur { background: var(--good-soft); color: var(--good-text); }
+  .ex-body { padding: 0 14px 14px; }
+  .ex-equip { font-size: 13px; color: var(--muted); margin: -4px 0 12px; }
 
-  .ex-body { border-top: 1px solid var(--hair); padding: 16px; }
-  .cues { font-size: 13.5px; color: #ccd2da; line-height: 1.65; }
-  .why { margin-top: 12px; padding: 13px 15px; background: var(--bg2); border-radius: var(--r-sm); border: 1px solid var(--hair); }
-  .why-text { font-size: 12.5px; color: var(--muted); line-height: 1.65; }
-  .meta-toggle { background: none; color: var(--muted); font-size: 12.5px; padding: 12px 0 0; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; }
-  .meta-toggle .ic-xs { color: var(--dim); transition: transform 0.25s var(--ease); }
-  .db-note { font-size: 11.5px; color: color-mix(in srgb, var(--accent) 80%, var(--muted)); background: color-mix(in srgb, var(--accent) 10%, var(--bg2)); border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent); border-radius: var(--r-sm); padding: 9px 11px; margin-bottom: 12px; line-height: 1.45; display: flex; gap: 8px; align-items: center; }
-  .db-note .ic-sm { color: var(--accent); }
+  .last-time { font-size: 13px; color: var(--muted); margin-bottom: 12px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .last-time .pill { background: var(--fill); border-radius: 8px; padding: 6px 10px; display: inline-flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; }
+  .last-time b { color: var(--text); font-weight: 650; }
+  .last-time .pill.pr, .last-time .pill.pr b { color: var(--pr); }
+  .last-time .pill.pr { background: var(--pr-soft); }
+  .last-time .pill.note { cursor: pointer; color: var(--text); font-weight: 600; }
+  .note-preview { font-size: 14px; background: var(--pr-soft); border-radius: var(--r-xs); padding: 10px 12px; margin-bottom: 12px; line-height: 1.5; white-space: pre-wrap; }
+  .db-note { font-size: 13px; color: var(--muted); margin-bottom: 12px; line-height: 1.45; display: flex; gap: 8px; align-items: flex-start; }
+  .db-note .ic-sm { margin-top: 1px; }
   .snap-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
-  .snap-label { font-size: 11.5px; color: var(--muted); font-weight: 650; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .snap-seg { display: flex; background: var(--bg2); border: 1px solid var(--border); border-radius: 11px; padding: 3px; flex-shrink: 0; }
-  .snap-seg button { font-size: 11.5px; font-weight: 750; color: var(--muted); background: none; padding: 7px 13px; border-radius: 8px; transition: background 0.18s var(--ease), color 0.18s; }
-  .snap-seg button.on { background: var(--accent); color: #fff; box-shadow: 0 2px 8px -2px color-mix(in srgb, var(--accent) 60%, transparent); }
+  .snap-label { font-size: 13px; color: var(--muted); font-weight: 550; min-width: 0; line-height: 1.3; }
 
-  /* Set logger */
-  .sets-wrap { margin-top: 6px; }
-  .sets-headrow { display: flex; align-items: center; gap: 7px; padding: 0 2px 8px; }
-  .sets-headrow .h-idx { width: 18px; flex-shrink: 0; }
-  .sets-headrow .h-col { font-size: 9.5px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.1em; text-align: center; font-weight: 800; }
-  .sets-headrow .h-col.w { flex: 1.5; }
-  .sets-headrow .h-col.r { flex: 1; }
-  .sets-headrow .h-act { width: 50px; flex-shrink: 0; }
-  .set-row { display: flex; align-items: center; gap: 7px; margin-bottom: 9px; }
-  .set-row.logged-row .field { border-color: color-mix(in srgb, var(--cond) 40%, var(--border)); background: color-mix(in srgb, var(--cond) 9%, var(--card2)); }
-  .set-row.awaiting .field { border-color: var(--accent); animation: pulseB 1.3s ease-in-out infinite; }
-  @keyframes pulseB { 0%,100%{ box-shadow: 0 0 0 0 transparent; } 50%{ box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); } }
-  .set-idx { width: 18px; font-size: 12.5px; color: var(--dim); font-weight: 800; flex-shrink: 0; text-align: center; font-variant-numeric: tabular-nums; }
-  .field { display: flex; align-items: center; background: var(--card2); border: 1px solid var(--border); border-radius: var(--r-sm); overflow: hidden; min-height: 58px; box-shadow: var(--hi); transition: border-color 0.15s, background 0.2s; }
-  .field.w { flex: 1.5; }
-  .field.r { flex: 1; }
-  .field:focus-within { border-color: var(--accent); }
-  .field .stepper { width: 38px; align-self: stretch; background: rgba(0,0,0,0.22); color: var(--muted); display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background 0.12s, color 0.12s; }
-  .field .stepper .ic-sm { stroke-width: 2.4; }
-  .field .stepper:active { background: var(--accent); color: #fff; }
-  .pwrap { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; min-width: 0; align-self: stretch; }
-  .picker {
-    appearance: none; -webkit-appearance: none; background: none; border: none;
-    color: #fff; font-size: 20px; font-weight: 800; text-align: center; text-align-last: center;
-    width: 100%; height: 100%; padding: 0 13px 0 4px; min-width: 0;
-    font-variant-numeric: tabular-nums; letter-spacing: -0.03em;
-  }
+  /* Segmented controls */
+  .seg, .snap-seg { display: flex; background: var(--fill); border-radius: var(--r-xs); padding: 3px; flex-shrink: 0; }
+  .seg { margin-bottom: 14px; background: var(--fill2); }
+  .panel .seg { margin: 12px 0 0; background: var(--fill); }
+  .seg button, .snap-seg button { flex: 1; font-size: 14px; font-weight: 600; color: var(--muted); min-height: 38px; padding: 0 12px; border-radius: 8px; transition: background 0.16s var(--ease), color 0.16s; }
+  .snap-seg button { font-size: 13px; min-height: 32px; }
+  .seg button.active, .snap-seg button.on { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.13); }
+  :root[data-theme="dark"] .seg { background: var(--card); }
+  :root[data-theme="dark"] .panel .seg { background: var(--fill); }
+  :root[data-theme="dark"] .seg button.active, :root[data-theme="dark"] .snap-seg button.on { background: #43484F; }
+
+  /* ---- Set table: Set | Previous | Weight | Reps | check ---- */
+  .sets-wrap { margin: 0 -14px; }
+  .sets-headrow, .set-row { display: flex; align-items: center; gap: 8px; padding: 0 14px; }
+  .sets-headrow { font-size: 12px; font-weight: 550; color: var(--muted); padding-bottom: 4px; text-align: center; }
+  .set-row { padding-top: 5px; padding-bottom: 5px; transition: background 0.2s; }
+  .c-idx { width: 24px; flex-shrink: 0; text-align: center; }
+  .c-prev { width: 62px; flex-shrink: 0; text-align: center; white-space: nowrap; }
+  .c-w { flex: 1; min-width: 0; } .c-r { flex: 0 0 62px; } .c-r.wide { flex: 1; } .c-act { width: 46px; flex-shrink: 0; }
+  .set-idx { font-size: 15px; font-weight: 650; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .set-row .c-prev { font-size: 13px; color: var(--dim); font-variant-numeric: tabular-nums; }
+  .field { display: flex; align-items: center; background: var(--fill); border-radius: var(--r-xs); overflow: hidden; height: 46px; }
+  .field:focus-within { box-shadow: inset 0 0 0 2px var(--accent); }
+  .field .stepper { width: 32px; align-self: stretch; color: var(--muted); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .c-r.wide .stepper { width: 52px; }
+  .field .stepper:active { background: var(--fill2); color: var(--text); }
+  .pwrap { flex: 1; min-width: 0; align-self: stretch; }
+  .picker { appearance: none; -webkit-appearance: none; background: none; border: none; color: var(--text); font-size: 17px; font-weight: 650; text-align: center; text-align-last: center; width: 100%; height: 100%; padding: 0; min-width: 0; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
   .picker:focus { outline: none; }
-  .picker:disabled { color: #fff; opacity: 1; }
-  .pwrap .caret { position: absolute; right: 3px; top: 50%; transform: translateY(-50%); color: var(--dim); pointer-events: none; display: flex; }
-  .set-row.logged-row .pwrap .caret { opacity: 0.4; }
-  .set-log-btn { background: var(--accent); color: #fff; border-radius: var(--r-sm); padding: 0 6px; min-height: 58px; width: 50px; flex-shrink: 0; font-weight: 800; font-size: 13.5px; transition: transform 0.18s var(--spring), background 0.15s; display: flex; align-items: center; justify-content: center; box-shadow: 0 5px 16px -4px color-mix(in srgb, var(--accent) 65%, transparent), var(--hi); }
+  .picker option { background: var(--card); color: var(--text); }
+  .set-log-btn { width: 46px; height: 46px; border-radius: var(--r-xs); flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: var(--fill); color: var(--dim); transition: background 0.15s, color 0.15s, transform 0.15s; }
   .set-log-btn:active { transform: scale(0.9); }
-  .set-log-btn .ic { stroke-width: 3; }
-  .set-log-btn.logged { background: color-mix(in srgb, var(--cond) 16%, var(--card2)); color: var(--cond); box-shadow: none; }
-  /* Icon-led exercise actions */
-  .act-row { display: flex; gap: 8px; margin-top: 10px; }
-  .act {
-    flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 5px;
-    padding: 11px 6px; border-radius: var(--r-sm);
-    background: var(--card2); border: 1px solid var(--border); color: var(--muted);
-    box-shadow: var(--hi); transition: background 0.15s, color 0.15s, border-color 0.15s, transform 0.16s var(--spring);
-  }
-  .act:active { background: var(--elev); border-color: var(--border2); transform: scale(0.94); }
-  .act .act-ic { display: flex; }
-  .act .act-ic svg { width: 19px; height: 19px; }
-  .act-l { font-size: 10.5px; font-weight: 750; letter-spacing: 0.01em; white-space: nowrap; }
-  .act.has { border-color: color-mix(in srgb, var(--pr) 38%, var(--border)); color: var(--pr); background: color-mix(in srgb, var(--pr) 8%, var(--card2)); }
-  .act.solo { flex-direction: row; gap: 8px; padding: 14px; }   /* a lone button reads better inline */
-  .act.solo .act-l { font-size: 13px; }
-  /* superset: name on the left, icon-only actions on the right */
+  .set-log-btn .ic { stroke-width: 2.8; }
+  .set-row.next .set-idx { color: var(--accent); }
+  .set-row.next .set-log-btn { background: var(--ink); color: var(--on-ink); }
+  .set-row.logged-row { background: var(--good-soft); }
+  .set-row.logged-row .field { background: none; }
+  .set-row.logged-row .stepper { color: var(--good-text); }
+  .set-row.logged-row .set-idx, .set-row.logged-row .c-prev { color: var(--good-text); }
+  .set-row.logged-row .set-log-btn { background: var(--good); color: var(--on-good); }
+  .set-row.awaiting { background: var(--accent-soft); }
+  /* narrow phones: "Previous" gives its space to the weight field and becomes a pill above the table */
+  .only-narrow { display: none !important; }
+  @media (max-width: 385px) { .c-prev { display: none; } .last-time .pill.only-narrow { display: inline-flex !important; } }
+
+  .time-btn { flex: 1; width: 100%; min-height: 50px; border-radius: var(--r-xs); background: var(--fill); font-weight: 650; font-size: 16px; display: flex; align-items: center; justify-content: center; gap: 9px; font-variant-numeric: tabular-nums; }
+  .set-row.next .time-btn, .ex-body > .time-btn { background: var(--ink); color: var(--on-ink); }
+  .time-btn:active { opacity: 0.82; }
+  .set-row.logged-row .time-btn { background: none; color: var(--good-text); }
+  .ex-body > .time-btn.done { background: var(--good-soft); color: var(--good-text); }
+
+  .act-row { display: flex; gap: 8px; margin-top: 12px; }
+  .act { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 8px; border-radius: var(--r-xs); background: var(--fill); font-size: 14px; font-weight: 600; transition: background 0.12s; }
+  .act:active { background: var(--fill2); }
+  .act .act-ic svg { width: 17px; height: 17px; color: var(--muted); }
+  .act-l { white-space: nowrap; }
+  .act.has, .act.has .act-ic svg { color: var(--pr); }
+  .act.has { background: var(--pr-soft); }
   .act-sub { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
-  .act-sub .act-name { flex: 1; min-width: 0; font-size: 12.5px; font-weight: 680; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .act.mini { flex: 0 0 auto; width: 46px; padding: 10px 0; }
+  .act-sub .act-name { flex: 1; min-width: 0; font-size: 14px; font-weight: 550; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .act.mini { flex: 0 0 auto; width: 46px; padding: 0; }
   .act.mini .act-l { display: none; }
-  .last-time { font-size: 12.5px; color: var(--muted); margin-bottom: 14px; display: flex; gap: 7px; flex-wrap: wrap; }
-  .last-time .pill { background: var(--bg2); border: 1px solid var(--border); border-radius: 999px; padding: 6px 12px; display: inline-flex; align-items: center; gap: 5px; }
-  .last-time b { color: var(--text); font-weight: 750; font-variant-numeric: tabular-nums; }
-  .finish-banner { margin-top: 12px; padding: 13px; background: color-mix(in srgb, var(--cond) 11%, var(--bg2)); border: 1px solid color-mix(in srgb, var(--cond) 30%, transparent); border-radius: var(--r-sm); font-size: 12.5px; color: var(--cond); font-weight: 700; text-align: center; display: flex; align-items: center; justify-content: center; gap: 7px; }
-  .empty-ex { font-size: 13.5px; color: var(--dim); text-align: center; padding: 34px 16px; line-height: 1.6; }
+  .swap-note { font-size: 13px; color: var(--muted); margin-top: 6px; text-align: center; line-height: 1.5; }
+  .swap-note b { color: var(--text); font-weight: 600; }
+  .finish-banner { margin-top: 12px; font-size: 13px; color: var(--good-text); font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 6px; text-align: center; }
+  .meta-toggle { color: var(--muted); font-size: 14px; min-height: 40px; margin: 6px 0 -8px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; }
+  .meta-toggle .ic-xs { transition: transform 0.25s var(--ease); }
+  .cues, .why-text { font-size: 14px; line-height: 1.55; }
+  .why-text { color: var(--muted); }
+  .why { margin-top: 12px; }
+  .empty-ex { font-size: 14px; color: var(--muted); text-align: center; padding: 30px 16px; line-height: 1.6; }
 
-  /* Notes */
-  .last-time .pill.note { border-color: color-mix(in srgb, var(--pr) 38%, var(--border)); color: var(--pr); background: color-mix(in srgb, var(--pr) 7%, var(--bg2)); cursor: pointer; font-weight: 650; }
-  .note-preview { font-size: 12.5px; color: var(--muted); background: var(--bg2); border: 1px solid var(--hair); border-left: 3px solid var(--pr); border-radius: var(--r-sm); padding: 11px 13px; margin-bottom: 12px; line-height: 1.55; white-space: pre-wrap; }
+  /* Superset */
+  .ss-info { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+  .ss-mini { font-size: 13px; }
+  .ss-mini-n { font-weight: 600; }
+  .ss-mini-v { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .ss-round { font-size: 13px; font-weight: 650; color: var(--muted); padding: 10px 14px 0; margin-top: 8px; border-top: 1px solid var(--line); }
+  .ss-ex-label { font-size: 14px; font-weight: 600; padding: 8px 14px 1px; }
+  .ss-ex-label span { color: var(--muted); font-weight: 450; margin-left: 4px; }
 
-  /* Bottom sheets */
-  .modal-back { position: fixed; inset: 0; background: rgba(4,5,7,0.7); backdrop-filter: blur(10px) saturate(0.85); -webkit-backdrop-filter: blur(10px) saturate(0.85); display: flex; align-items: flex-end; justify-content: center; z-index: 120; }
-  .modal {
-    width: 100%; max-width: 520px; display: flex; flex-direction: column;
-    background: linear-gradient(180deg, var(--card2), var(--card) 42%);
-    border: 1px solid var(--border2); border-bottom: none;
-    border-radius: var(--r-xl) var(--r-xl) 0 0;
-    padding: 11px 20px calc(22px + var(--safe-b));
-    box-shadow: var(--sh-3); max-height: 92vh;
-  }
-  .modal::before { content: ''; width: 38px; height: 4px; border-radius: 999px; background: var(--border2); margin: 0 auto 15px; flex-shrink: 0; }
-  .modal h3 { font-size: 18px; font-weight: 800; letter-spacing: -0.025em; }
-  .modal .msub { font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.09em; font-weight: 750; margin-top: 5px; }
-  .modal textarea { width: 100%; min-height: 130px; margin-top: 16px; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--r-sm); color: var(--text); font: inherit; font-size: 15.5px; padding: 14px; line-height: 1.55; resize: none; }
-  .modal textarea:focus { outline: none; border-color: var(--accent); }
-  .modal .mbody { margin-top: 16px; font-size: 14.5px; line-height: 1.6; white-space: pre-wrap; color: var(--text); background: var(--bg2); border: 1px solid var(--hair); border-radius: var(--r-sm); padding: 14px; }
-  .modal-actions { display: flex; gap: 10px; margin-top: 18px; flex-shrink: 0; }
-  .modal-actions button { flex: 1; border-radius: var(--r-sm); padding: 15px; font-size: 14.5px; font-weight: 750; background: var(--card2); border: 1px solid var(--border2); color: var(--muted); transition: transform 0.18s var(--spring), background 0.15s; }
-  .modal-actions button:active { transform: scale(0.97); background: var(--elev); }
-  .modal-actions button.primary { background: var(--cond); border-color: var(--cond); color: #06210f; box-shadow: 0 5px 18px -5px color-mix(in srgb, var(--cond) 60%, transparent); }
-  .modal-actions button.warn { background: color-mix(in srgb, var(--danger) 10%, var(--card)); border-color: color-mix(in srgb, var(--danger) 30%, transparent); color: var(--danger); flex: 0 0 auto; padding: 15px 17px; }
-
-  /* Swap + exercise library picker */
-  .swap-note { font-size: 11.5px; color: var(--dim); margin-top: 7px; text-align: center; }
   /* Drag to reorder */
-  .grip { color: var(--dim); display: flex; opacity: 0.45; margin-left: 2px; transition: opacity 0.15s, color 0.15s; }
-  .ex-top { cursor: grab; }
   .ex-card.drag-arm { transition: transform 0.2s var(--ease); transform: scale(0.985); }
-  .ex-card.drag-card {
-    position: relative; z-index: 60; cursor: grabbing; transition: none;
-    box-shadow: 0 22px 54px rgba(0,0,0,0.72), 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
-    border-color: color-mix(in srgb, var(--accent) 60%, var(--border));
-  }
+  .ex-card.drag-card { position: relative; z-index: 60; cursor: grabbing; transition: none; box-shadow: var(--float); }
   .ex-card.drag-card .grip { opacity: 1; color: var(--accent); }
   .ex-card.drag-sibling { transition: transform 0.19s var(--ease); }
   body.dragging { user-select: none; -webkit-user-select: none; }
   body.dragging .ex-top { cursor: grabbing; }
-  .add-ex-wrap { padding: 16px 16px 0; }
-  .add-ex-btn { width: 100%; background: var(--card2); border: 1px dashed var(--border2); color: var(--muted); font-size: 14px; font-weight: 700; padding: 16px; border-radius: var(--r); display: flex; align-items: center; justify-content: center; gap: 8px; transition: background 0.15s, border-color 0.15s; }
-  .add-ex-btn:active { background: var(--elev); border-color: var(--muted); }
-  .swap-note b { color: var(--muted); }
-  .linkish { background: none; color: var(--accent); font-size: 11.5px; font-weight: 750; text-decoration: underline; text-underline-offset: 2px; padding: 2px; }
-  .modal.pick { max-height: 88vh; }
-  .pick-search-wrap { position: relative; margin-top: 16px; flex-shrink: 0; }
+
+  .add-ex-wrap { padding: 4px 12px 0; }
+  .add-ex-btn { width: 100%; background: none; color: var(--muted); box-shadow: inset 0 0 0 1.5px var(--fill2); border-radius: var(--r); min-height: 52px; }
+  .finish-wrap { padding: 14px 12px 20px; }
+  .finish-btn { width: 100%; min-height: 54px; border-radius: var(--r); font-size: 16px; }
+  .finish-note { font-size: 13px; color: var(--muted); text-align: center; margin-top: 10px; line-height: 1.5; padding: 0 12px; }
+
+  /* ---- Bottom sheets ---- */
+  .modal-back { position: fixed; inset: 0; background: var(--scrim); display: flex; align-items: flex-end; justify-content: center; z-index: 120; }
+  .modal { width: 100%; max-width: 520px; display: flex; flex-direction: column; background: var(--card); border-radius: var(--r-lg) var(--r-lg) 0 0; padding: 8px 16px calc(16px + var(--safe-b)); max-height: 92vh; }
+  .modal::before { content: ''; width: 36px; height: 5px; border-radius: 5px; background: var(--fill2); margin: 0 auto 14px; flex-shrink: 0; }
+  .modal h3 { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+  .modal .msub { font-size: 14px; color: var(--muted); margin-top: 2px; }
+  .modal textarea { width: 100%; min-height: 130px; margin-top: 14px; background: var(--fill); border: none; border-radius: var(--r-sm); font: inherit; font-size: 16px; padding: 14px; line-height: 1.5; resize: none; }
+  .modal .mbody { margin-top: 14px; font-size: 15px; line-height: 1.55; white-space: pre-wrap; background: var(--fill); border-radius: var(--r-sm); padding: 14px; }
+  .modal-actions { display: flex; gap: 10px; margin-top: 14px; flex-shrink: 0; }
+  .modal-actions button { flex: 1; }
+  .modal-actions button.warn { flex: 0 0 auto; }
+
+  /* Exercise library picker */
+  .modal.pick { height: 88vh; }
+  .pick-search-wrap { position: relative; margin-top: 14px; flex-shrink: 0; }
   .pick-search-wrap .ic-sm { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--dim); pointer-events: none; }
-  .pick-search { width: 100%; background: var(--bg2); border: 1px solid var(--border); border-radius: 999px; color: var(--text); font: inherit; font-size: 15px; padding: 13px 16px 13px 40px; }
-  .pick-search:focus { outline: none; border-color: var(--accent); }
-  .chip-row { display: flex; gap: 7px; overflow-x: auto; padding: 14px 0 5px; flex-shrink: 0; scrollbar-width: none; }
+  .pick-search { width: 100%; height: 46px; background: var(--fill); border: none; border-radius: var(--r-sm); font: inherit; font-size: 16px; padding: 0 16px 0 40px; }
+  .pick-search::placeholder, textarea::placeholder, .ed-input::placeholder { color: var(--dim); opacity: 1; }
+  .chip-row { display: flex; gap: 6px; overflow-x: auto; margin: 0 -16px; padding: 12px 16px 4px; flex-shrink: 0; scrollbar-width: none; }
   .chip-row::-webkit-scrollbar { display: none; }
-  .keep-row { flex-shrink: 0; padding: 10px 2px 4px; }
-  .keep-row .si-d { margin-top: 2px; }
-  .chip { flex-shrink: 0; background: var(--card2); border: 1px solid var(--border); color: var(--muted); border-radius: 999px; padding: 9px 14px; font-size: 12.5px; font-weight: 750; white-space: nowrap; transition: background 0.15s, color 0.15s, border-color 0.15s; }
-  .chip.on { background: color-mix(in srgb, var(--mc, var(--cond)) 16%, var(--card2)); border-color: var(--mc, var(--cond)); color: var(--mc, var(--cond)); }
-  .lib-list { overflow-y: auto; margin-top: 8px; flex: 1; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
-  .lib-head { font-size: 10px; text-transform: uppercase; letter-spacing: 0.12em; font-weight: 800; margin: 16px 0 8px; }
-  .lib-group:first-child .lib-head { margin-top: 4px; }
-  .lib-item { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: var(--card2); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 13px 14px; margin-bottom: 7px; transition: background 0.14s, border-color 0.14s, transform 0.16s var(--spring); }
-  .lib-item:active { background: var(--elev); border-color: var(--border2); transform: scale(0.985); }
-  .lib-item.cur { border-color: color-mix(in srgb, var(--cond) 42%, var(--border)); background: color-mix(in srgb, var(--cond) 6%, var(--card2)); }
+  .chip { flex-shrink: 0; background: var(--fill); border-radius: 999px; min-height: 38px; padding: 0 14px; font-size: 14px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+  .chip.on { background: var(--ink); color: var(--on-ink); }
+  .keep-row { flex-shrink: 0; padding: 10px 0 8px; }
+  .keep-row .si-d { margin-top: 1px; }
+  .lib-list { overflow-y: auto; margin: 4px -16px 0; padding: 0 16px; flex: 1; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+  .lib-head { font-size: 13px; font-weight: 650; color: var(--muted); padding: 14px 0 4px; }
+  .lib-head.sugg-head { display: flex; align-items: center; gap: 6px; }
+  .lib-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 60px; text-align: left; padding: 9px 0; border-bottom: 1px solid var(--line); }
+  .lib-item:active { opacity: 0.55; }
   .lib-item .lit { flex: 1; min-width: 0; }
   .lib-item > .ic-sm { color: var(--dim); }
-  .li-n { font-size: 14.5px; font-weight: 720; color: var(--text); letter-spacing: -0.015em; }
-  .li-cur { font-size: 9px; font-weight: 800; letter-spacing: 0.08em; background: var(--cond); color: #06210f; padding: 2px 6px; border-radius: 5px; margin-left: 7px; vertical-align: middle; }
-  .lib-head.sugg-head { color: var(--pr); display: flex; align-items: center; gap: 6px; }
-  .lib-item.sugg { border-color: color-mix(in srgb, var(--pr) 30%, var(--border)); background: color-mix(in srgb, var(--pr) 6%, var(--card2)); }
-  .lib-item.sugg > .ic-sm { color: var(--pr); }
-  .li-prev { font-size: 9px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; background: color-mix(in srgb, var(--pr) 18%, var(--elev)); color: var(--pr); padding: 2px 6px; border-radius: 5px; margin-left: 7px; vertical-align: middle; }
-  .li-e { font-size: 11.5px; color: var(--dim); margin-top: 3px; }
+  .lib-item.cur > .ic-sm { color: var(--good); }
+  .li-n { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+  .li-e { font-size: 13px; color: var(--muted); margin-top: 1px; }
 
-  /* Finish workout + resume */
-  .finish-wrap { padding: 8px 16px 28px; }
-  .finish-btn { width: 100%; background: linear-gradient(180deg, color-mix(in srgb, var(--cond) 92%, #fff), var(--cond)); color: #06210f; border-radius: var(--r); padding: 18px; font-size: 16.5px; font-weight: 800; letter-spacing: -0.02em; display: flex; align-items: center; justify-content: center; gap: 9px; box-shadow: 0 10px 28px -8px color-mix(in srgb, var(--cond) 65%, transparent), var(--hi); transition: transform 0.18s var(--spring); }
-  .finish-btn:active { transform: scale(0.975); }
-  .finish-btn .ic { stroke-width: 3; }
-  .finish-note { font-size: 11.5px; color: var(--dim); text-align: center; margin-top: 12px; line-height: 1.5; }
-  .resume-card { background: linear-gradient(140deg, color-mix(in srgb, var(--cond) 15%, var(--card)), var(--card) 70%); border: 1px solid color-mix(in srgb, var(--cond) 34%, var(--border)); border-radius: var(--r); padding: 16px; margin-bottom: 14px; display: flex; align-items: center; gap: 13px; box-shadow: 0 8px 24px -12px color-mix(in srgb, var(--cond) 50%, transparent); }
-  .resume-card .rtxt { flex: 1; min-width: 0; }
-  .resume-card .rlbl { font-size: 10px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--cond); display: flex; align-items: center; gap: 5px; }
-  .resume-card .rname { font-size: 16.5px; font-weight: 800; margin-top: 5px; letter-spacing: -0.025em; }
-  .resume-card .rmeta { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
-  .resume-card .rgo { background: var(--cond); color: #06210f; border-radius: var(--r-sm); padding: 13px 17px; font-weight: 800; font-size: 14px; flex-shrink: 0; display: flex; align-items: center; gap: 6px; box-shadow: 0 5px 16px -5px color-mix(in srgb, var(--cond) 65%, transparent); transition: transform 0.18s var(--spring); }
-  .resume-card .rgo:active { transform: scale(0.94); }
-
-  /* Superset block */
-  .ss-info { display: flex; flex-direction: column; gap: 8px; margin-bottom: 4px; padding-bottom: 13px; border-bottom: 1px solid var(--hair); }
-  .ss-mini { display: flex; justify-content: space-between; gap: 12px; font-size: 12.5px; align-items: baseline; }
-  .ss-mini-n { color: var(--text); font-weight: 680; flex-shrink: 0; }
-  .ss-mini-v { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
-  .ss-round { font-size: 10px; color: var(--accent); text-transform: uppercase; letter-spacing: 0.14em; font-weight: 800; margin: 18px 0 10px; display: flex; align-items: center; gap: 10px; }
-  .ss-round::after { content: ''; flex: 1; height: 1px; background: var(--hair); }
-  .ss-ex-label { font-size: 13px; font-weight: 720; margin: 8px 0 6px 2px; letter-spacing: -0.015em; }
-  .ss-ex-label span { color: var(--dim); font-weight: 550; }
-
-  /* Timer */
-  .timer-overlay { position: fixed; inset: 0; background: radial-gradient(90% 60% at 50% 42%, color-mix(in srgb, var(--accent) 9%, rgba(5,6,8,0.97)), rgba(5,6,8,0.985)); backdrop-filter: blur(16px) saturate(1.2); -webkit-backdrop-filter: blur(16px) saturate(1.2); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 100; max-width: 520px; margin: 0 auto; padding: 0 24px; }
-  .timer-ring { position: relative; width: 262px; height: 262px; }
+  /* ---- Rest / work timer ---- */
+  .timer-overlay { position: fixed; inset: 0; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 100; max-width: 520px; margin: 0 auto; padding: 0 20px; }
+  .timer-phase { font-size: 20px; font-weight: 700; letter-spacing: -0.015em; margin-bottom: 24px; }
+  .timer-ring { position: relative; width: 272px; height: 272px; }
+  .timer-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .timer-ring circle { fill: none; stroke-width: 10; stroke: var(--fill2); }
+  .timer-ring circle.fg { stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
   .timer-num { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-  .timer-num .t { font-size: 68px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.045em; line-height: 1; }
-  .timer-num .lbl { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.22em; margin-top: 6px; font-weight: 750; }
-  .timer-num .nextup { font-size: 12.5px; color: var(--dim); margin-top: 13px; max-width: 200px; text-align: center; line-height: 1.45; }
-  .timer-num .timer-step { font-size: 11.5px; color: var(--dim); margin-top: 10px; font-weight: 750; letter-spacing: 0.1em; font-variant-numeric: tabular-nums; }
-  .timer-phase { font-size: 14px; font-weight: 800; letter-spacing: 0.32em; margin-bottom: 28px; text-transform: uppercase; }
-  .timer-controls { display: flex; gap: 12px; margin-top: 42px; }
-  .timer-btn { background: color-mix(in srgb, var(--card) 86%, transparent); color: #fff; border: 1px solid var(--border2); border-radius: var(--r); padding: 17px 27px; font-weight: 750; font-size: 15px; display: flex; align-items: center; gap: 8px; box-shadow: var(--hi); transition: transform 0.18s var(--spring), background 0.15s; }
-  .timer-btn:active { background: var(--elev); transform: scale(0.95); }
-  .timer-btn.primary { background: var(--accent); border-color: var(--accent); box-shadow: 0 8px 24px -6px color-mix(in srgb, var(--accent) 60%, transparent), var(--hi); }
-  .timer-stop { margin-top: 20px; background: none; color: var(--muted); font-size: 13px; font-weight: 650; padding: 10px 16px; border-radius: 999px; }
-  .timer-stop:active { background: var(--card); }
-  .timer-add { margin-top: 18px; background: none; color: var(--text); border: 1px solid var(--border2); border-radius: 999px; font-size: 14px; font-weight: 720; padding: 12px 20px; display: flex; align-items: center; gap: 8px; }
-  .timer-add:active { background: var(--card); transform: scale(0.97); }
-  /* timed / interval start button */
-  .time-btn { width: 100%; min-height: 58px; border-radius: var(--r-sm); background: var(--accent); color: #fff; font-weight: 800; font-size: 16px; display: flex; align-items: center; justify-content: center; gap: 9px; box-shadow: 0 6px 20px -6px color-mix(in srgb, var(--accent) 60%, transparent), var(--hi); transition: transform 0.18s var(--spring); margin-top: 2px; }
-  .time-btn:active { transform: scale(0.975); }
-  .time-btn.done { background: color-mix(in srgb, var(--cond) 16%, var(--card2)); color: var(--cond); box-shadow: none; }
-  .time-row { display: flex; align-items: center; gap: 9px; margin-bottom: 9px; }
-  .time-row .time-btn { margin-top: 0; }
+  .timer-num .t { font-size: 72px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.04em; line-height: 1; }
+  .timer-num .timer-step { font-size: 14px; color: var(--muted); margin-top: 8px; font-variant-numeric: tabular-nums; }
+  .timer-lbl { font-size: 17px; font-weight: 600; margin-top: 26px; text-align: center; min-height: 24px; max-width: 320px; }
+  .timer-controls { display: flex; gap: 10px; margin-top: 26px; width: 100%; max-width: 320px; }
+  .timer-controls .btn { flex: 1; min-height: 54px; font-size: 16px; }
+  .timer-add { margin-top: 10px; width: 100%; max-width: 320px; min-height: 54px; }
+  .timer-overlay .btn:not(.primary) { background: var(--card); }
+  .timer-stop { margin-top: 8px; color: var(--danger); font-size: 15px; font-weight: 600; min-height: 44px; padding: 0 20px; }
 
-  /* Bottom nav — floating glass pill */
-  .nav {
-    position: fixed; bottom: calc(var(--safe-b) + 10px); left: 50%; transform: translateX(-50%);
-    width: calc(100% - 28px); max-width: 430px;
-    display: flex; gap: 3px; padding: 6px; z-index: 30;
-    background: color-mix(in srgb, var(--elev) 76%, transparent);
-    backdrop-filter: blur(26px) saturate(1.7); -webkit-backdrop-filter: blur(26px) saturate(1.7);
-    border: 1px solid rgba(255,255,255,0.09); border-radius: 24px;
-    box-shadow: 0 12px 40px rgba(0,0,0,0.6), 0 2px 8px rgba(0,0,0,0.4), var(--hi);
-  }
-  .nav button {
-    flex: 1; padding: 9px 0 8px; background: none; color: var(--dim);
-    font-size: 10.5px; font-weight: 700; letter-spacing: -0.005em;
-    display: flex; flex-direction: column; align-items: center; gap: 4px;
-    border-radius: 18px; transition: color 0.2s, background 0.28s var(--ease), transform 0.18s var(--spring);
-  }
-  .nav button:active { transform: scale(0.93); }
-  .nav button.active { color: var(--text); background: rgba(255,255,255,0.075); box-shadow: var(--hi); }
-  .nav .ico { display: flex; }
-  .nav .ico svg { width: 21px; height: 21px; }
-  .nav button.active .ico { color: var(--push); }
+  /* ---- Tab bar ---- */
+  .nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 520px; display: flex; padding: 0 8px var(--safe-b); z-index: 30; background: var(--bar); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-top: 1px solid var(--line); }
+  .nav button { flex: 1; min-height: 57px; color: var(--dim); font-size: 12px; font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+  .nav button.active { color: var(--text); }
+  .nav .ico svg { width: 23px; height: 23px; }
+  .nav button.active .ico { color: var(--accent); }
 
-  /* Segmented control */
-  .seg { display: flex; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 4px; margin-bottom: 16px; }
-  .seg button { flex: 1; padding: 12px; font-size: 13px; font-weight: 750; color: var(--muted); background: none; border-radius: 10px; transition: background 0.2s var(--ease), color 0.2s; }
-  .seg button.active { background: var(--elev); color: #fff; box-shadow: var(--sh-1), var(--hi); }
+  /* ---- History ---- */
+  .wk-card { display: block; width: 100%; text-align: left; background: var(--card); border-radius: var(--r); padding: 14px; margin-bottom: 10px; transition: background 0.12s; }
+  .wk-card:active { background: var(--fill); }
+  .wk-top { display: flex; align-items: center; gap: 13px; }
+  .wk-top .rt { flex: 1; min-width: 0; }
+  .wk-day { font-weight: 650; font-size: 16px; letter-spacing: -0.01em; }
+  .wk-date { font-size: 13px; color: var(--muted); margin-top: 1px; }
+  .wk-card .rv { font-size: 13px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+  .wk-card .rv b { display: block; font-size: 15px; font-weight: 650; color: var(--text); }
+  .wk-exlist { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 14px; }
+  .wk-ex { display: flex; justify-content: space-between; gap: 14px; padding: 2px 0; }
+  .wk-ex span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wk-ex span:last-child { color: var(--muted); flex-shrink: 0; font-variant-numeric: tabular-nums; }
+  .wk-more { color: var(--muted); font-size: 13px; padding-top: 4px; }
 
-  /* History - workout cards */
-  .wk-card { background: var(--glass), var(--card); border: 1px solid var(--border); border-radius: var(--r); padding: 16px; margin-bottom: 11px; box-shadow: var(--sh-1); transition: transform 0.18s var(--spring), border-color 0.15s; }
-  .wk-card:active { transform: scale(0.98); border-color: var(--border2); }
-  .wk-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-  .wk-day { font-weight: 800; font-size: 17.5px; letter-spacing: -0.028em; }
-  .wk-date { font-size: 12px; color: var(--muted); margin-top: 4px; }
-  .wk-stats { text-align: right; font-size: 12px; color: var(--muted); flex-shrink: 0; line-height: 1.5; font-variant-numeric: tabular-nums; }
-  .wk-stats b { color: var(--text); font-size: 17px; font-weight: 800; letter-spacing: -0.03em; }
-  .wk-exlist { margin-top: 13px; display: flex; flex-wrap: wrap; gap: 6px; }
-  .wk-chip { font-size: 11px; background: var(--bg2); border: 1px solid var(--hair); color: var(--muted); padding: 5px 10px; border-radius: 8px; font-weight: 550; }
-  .wk-routine { font-size: 10px; color: var(--dim); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.07em; font-weight: 700; }
-
-  /* Session detail */
-  .det-ex { background: var(--glass), var(--card); border: 1px solid var(--border); border-radius: var(--r); padding: 16px; margin-bottom: 11px; box-shadow: var(--sh-1); }
-  .det-ex h3 { font-size: 15.5px; font-weight: 720; margin-bottom: 13px; display: flex; justify-content: space-between; align-items: center; gap: 10px; letter-spacing: -0.02em; }
+  .det-ex { background: var(--card); border-radius: var(--r); padding: 14px; margin-bottom: 10px; }
+  .det-ex h3 { font-size: 16px; font-weight: 650; letter-spacing: -0.01em; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .det-ex h3 span { font-size: 13px; color: var(--muted); font-weight: 450; letter-spacing: 0; flex-shrink: 0; }
   .det-set { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
-  .det-set .di { width: 22px; font-size: 12px; color: var(--dim); font-weight: 800; font-variant-numeric: tabular-nums; }
-  .det-set .dinput { flex: 1; background: var(--card2); border: 1px solid var(--border); border-radius: var(--r-xs); padding: 13px; color: #fff; font-size: 16px; text-align: center; min-width: 0; font-variant-numeric: tabular-nums; font-weight: 700; }
-  .det-set .dinput:focus { outline: none; border-color: var(--accent); }
-  .det-set .dunit { font-size: 11px; color: var(--dim); width: 22px; }
-  .det-set .ddel { background: none; color: var(--danger); width: 36px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; opacity: 0.75; }
-  .det-set .ddel:active { opacity: 1; }
-  .det-add { background: var(--card2); border: 1px dashed var(--border2); color: var(--muted); font-size: 12.5px; padding: 12px; border-radius: var(--r-xs); width: 100%; margin-top: 6px; font-weight: 650; display: flex; align-items: center; justify-content: center; gap: 6px; }
-  .det-add:active { background: var(--elev); }
-  .det-actions { display: flex; gap: 10px; margin-top: 8px; }
-  .danger-btn { flex: 1; background: color-mix(in srgb, var(--danger) 10%, var(--card)); border: 1px solid color-mix(in srgb, var(--danger) 28%, transparent); color: var(--danger); border-radius: var(--r-sm); padding: 15px; font-size: 13px; font-weight: 750; display: flex; align-items: center; justify-content: center; gap: 7px; }
-  .danger-btn:active { background: color-mix(in srgb, var(--danger) 18%, var(--card)); }
-  .ghost-btn { flex: 1; background: var(--card); border: 1px solid var(--border2); color: var(--text); border-radius: var(--r-sm); padding: 15px; font-size: 13px; font-weight: 750; }
-  .ghost-btn:active { background: var(--elev); }
+  .det-set .di { width: 22px; font-size: 15px; color: var(--muted); font-weight: 650; text-align: center; font-variant-numeric: tabular-nums; }
+  .det-set .dinput { flex: 1; min-width: 0; height: 44px; background: var(--fill); border: none; border-radius: var(--r-xs); font-size: 16px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
+  .det-set .dunit { font-size: 13px; color: var(--muted); width: 30px; }
+  .det-set .ddel { color: var(--dim); width: 40px; height: 44px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+  .det-add { width: 100%; min-height: 44px; font-size: 14px; border-radius: var(--r-xs); }
+  .det-actions { display: flex; gap: 10px; margin-top: 14px; }
 
-  /* Progress charts */
-  .prog-ex { background: var(--glass), var(--card); border: 1px solid var(--border); border-radius: var(--r); margin-bottom: 12px; padding: 18px; box-shadow: var(--sh-1); }
-  .prog-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 4px; gap: 12px; }
-  .prog-head h3 { font-size: 15.5px; font-weight: 720; letter-spacing: -0.02em; }
-  .prog-sub { font-size: 11.5px; color: var(--dim); margin-top: 4px; display: flex; align-items: center; gap: 5px; }
+  /* ---- Progress charts ---- */
+  .prog-ex { background: var(--card); border-radius: var(--r); margin-bottom: 10px; padding: 14px; }
+  .prog-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .prog-head h3 { font-size: 16px; font-weight: 650; letter-spacing: -0.01em; }
+  .prog-sub { font-size: 13px; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
   .prog-pr { text-align: right; flex-shrink: 0; }
-  .prog-pr .v { font-size: 20px; font-weight: 800; color: var(--pr); letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
-  .prog-pr .l { font-size: 9.5px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.1em; font-weight: 750; display: flex; align-items: center; gap: 4px; justify-content: flex-end; }
-  .trend { font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; gap: 3px; }
-  .trend.up { color: var(--cond); } .trend.down { color: var(--danger); } .trend.flat { color: var(--dim); }
-  .spark { display: flex; align-items: flex-end; gap: 5px; height: 90px; margin-top: 26px; padding-top: 4px; }
-  .spark-col { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; min-width: 0; }
-  .spark-bar { width: 100%; max-width: 28px; background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 55%, transparent)); border-radius: 6px 6px 3px 3px; min-height: 4px; position: relative; }
-  .spark-bar.best { background: linear-gradient(180deg, var(--pr), color-mix(in srgb, var(--pr) 55%, transparent)); box-shadow: 0 0 14px -3px color-mix(in srgb, var(--pr) 60%, transparent); }
-  .spark-bar .v { position: absolute; top: -17px; left: 50%; transform: translateX(-50%); font-size: 10px; color: var(--muted); font-weight: 750; font-variant-numeric: tabular-nums; }
-  .spark-date { font-size: 9px; color: var(--dim); margin-top: 8px; white-space: nowrap; }
-  .empty { text-align: center; color: var(--dim); font-size: 13.5px; padding: 60px 20px; line-height: 1.7; }
-  .empty .big { display: flex; justify-content: center; margin-bottom: 16px; color: var(--border2); }
-  .empty .big svg { width: 44px; height: 44px; stroke-width: 1.5; }
+  .prog-pr .v { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .prog-pr .l { font-size: 13px; color: var(--pr); font-weight: 600; display: flex; align-items: center; gap: 4px; justify-content: flex-end; }
+  .trend { font-weight: 600; display: inline-flex; align-items: center; gap: 2px; vertical-align: -1px; }
+  .trend.up { color: var(--good-text); } .trend.down { color: var(--danger); }
+  .chart { position: relative; margin-top: 12px; touch-action: pan-y; }
+  .chart svg { width: 100%; height: auto; overflow: visible; }
+  .chart .grid { stroke: var(--line); stroke-width: 1; }
+  .chart .ln { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .chart .pt { fill: var(--accent); stroke: var(--card); stroke-width: 2; }
+  .chart .cross { stroke: var(--dim); stroke-width: 1; }
+  .chart text { font-size: 12px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+  .chart .tip { position: absolute; top: -8px; transform: translateX(-50%); background: var(--ink); color: var(--on-ink); font-size: 13px; font-weight: 600; padding: 5px 9px; border-radius: 8px; white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
+  .empty { text-align: center; color: var(--muted); font-size: 15px; padding: 56px 20px; line-height: 1.6; }
+  .empty .big { display: flex; justify-content: center; margin-bottom: 14px; color: var(--dim); }
+  .empty .big svg { width: 40px; height: 40px; stroke-width: 1.6; }
 
-  /* Tips / balance */
-  .info-card { background: var(--glass), var(--card); border: 1px solid var(--border); border-radius: var(--r); padding: 18px; margin-bottom: 12px; box-shadow: var(--sh-1); }
-  .info-card h4 { font-size: 14.5px; font-weight: 720; margin-bottom: 6px; letter-spacing: -0.018em; }
-  .info-card p { font-size: 13px; color: var(--muted); line-height: 1.6; }
-  .bal-row { margin-bottom: 15px; }
-  .bal-top { display: flex; justify-content: space-between; margin-bottom: 7px; }
-  .bal-name { font-size: 13px; font-weight: 700; }
-  .bal-note { font-size: 11px; color: var(--dim); }
-  .bal-track { height: 8px; background: var(--card2); border-radius: 999px; overflow: hidden; }
-  .bal-fill { height: 100%; border-radius: 999px; }
-
-  /* Dynamic volume balance */
-  .vol-legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 11px; color: var(--muted); margin-bottom: 16px; }
+  /* Weekly volume: planned as the pale bar, logged drawn over it */
+  .vol-legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin-bottom: 14px; }
   .vol-legend span { display: inline-flex; align-items: center; gap: 6px; }
-  .vdot { width: 10px; height: 10px; border-radius: 3px; background: var(--muted); display: inline-block; }
-  .vdot.act { opacity: 0.45; }
-  .vol-row { margin-bottom: 14px; }
-  .vol-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 6px; }
-  .vol-name { font-size: 13px; font-weight: 700; }
-  .vol-note { font-size: 11px; color: var(--dim); white-space: nowrap; }
-  .vol-note b { font-weight: 700; }
-  .vol-track { height: 7px; background: var(--card2); border-radius: 999px; overflow: hidden; margin-bottom: 3px; }
-  .vol-track.act { height: 7px; opacity: 0.5; }
-  .vol-fill { height: 100%; border-radius: 999px; transition: width 0.4s cubic-bezier(.4,0,.2,1); }
-  .vol-foot { font-size: 11px; color: var(--dim); line-height: 1.5; margin-top: 10px; }
+  .vdot { width: 14px; height: 8px; border-radius: 4px; background: var(--fill2); }
+  .vdot.done { background: var(--accent); }
+  .vol-row { margin-bottom: 13px; }
+  .vol-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 5px; font-size: 14px; }
+  .vol-name { font-weight: 600; }
+  .vol-note { font-size: 13px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .vol-note b { font-weight: 650; color: var(--text); }
+  .vol-track { position: relative; height: 8px; }
+  .vol-track i { position: absolute; left: 0; top: 0; height: 100%; border-radius: 4px; background: var(--fill2); }
+  .vol-track i.done { background: var(--accent); }
+  .panel .vol-foot { font-size: 13px; }
 
-  /* Settings toggle */
+  /* Settings */
   .set-item { display: flex; align-items: center; gap: 14px; }
-  .si-t { font-size: 14px; font-weight: 720; letter-spacing: -0.015em; }
-  .si-d { font-size: 12px; color: var(--muted); margin-top: 5px; line-height: 1.55; }
-  .switch { width: 52px; height: 32px; border-radius: 999px; background: var(--elev); border: 1px solid var(--border2); position: relative; flex-shrink: 0; transition: background 0.22s var(--ease), border-color 0.22s; }
-  .switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: transform 0.26s var(--spring); box-shadow: 0 2px 5px rgba(0,0,0,0.35); }
-  .switch.on { background: var(--cond); border-color: var(--cond); }
+  .si-t { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+  .si-d { font-size: 13px; color: var(--muted); margin-top: 3px; line-height: 1.5; }
+  .switch { width: 51px; height: 31px; border-radius: 31px; background: var(--fill2); position: relative; flex-shrink: 0; transition: background 0.2s var(--ease); }
+  .switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; transition: transform 0.22s var(--ease); box-shadow: 0 1px 4px rgba(0,0,0,0.25); }
+  .switch.on { background: var(--good); }
   .switch.on::after { transform: translateX(20px); }
 
-  /* Routine manager / editor */
-  .rt-card { background: var(--glass), var(--card); border: 1px solid var(--border); border-radius: var(--r); padding: 16px; margin-bottom: 11px; box-shadow: var(--sh-1); }
-  .rt-card.active { border-color: color-mix(in srgb, var(--cond) 46%, var(--border)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--cond) 18%, transparent), var(--sh-1); }
-  .rt-name { font-size: 16.5px; font-weight: 740; display: flex; align-items: center; gap: 8px; letter-spacing: -0.028em; }
-  .rt-badge { font-size: 9px; font-weight: 800; background: var(--cond); color: #06210f; padding: 3px 7px; border-radius: 6px; letter-spacing: 0.05em; }
-  .rt-meta { font-size: 12px; color: var(--muted); margin-top: 5px; }
+  /* ---- Routine manager / editor ---- */
+  .rt-card { background: var(--card); border-radius: var(--r); padding: 14px; margin-bottom: 10px; }
+  .rt-name { font-size: 17px; font-weight: 650; letter-spacing: -0.015em; }
+  .rt-meta { font-size: 13px; color: var(--muted); margin-top: 3px; }
+  .rt-days { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
   .rt-actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
-  .rt-btn { background: var(--card2); border: 1px solid var(--border2); color: var(--text); border-radius: var(--r-xs); padding: 11px 12px; font-size: 12px; font-weight: 750; flex: 1; min-width: 70px; transition: background 0.15s, transform 0.16s var(--spring); }
-  .rt-btn:active { background: var(--elev); transform: scale(0.96); }
-  .rt-btn.primary { background: var(--cond); border-color: var(--cond); color: #06210f; }
-  .rt-btn.warn { color: var(--danger); }
-  .add-block { background: var(--card2); border: 1px dashed var(--border2); color: var(--muted); font-size: 14px; padding: 16px; border-radius: var(--r); width: 100%; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; justify-content: center; gap: 8px; transition: background 0.15s, border-color 0.15s; }
-  .add-block:active { background: var(--elev); border-color: var(--muted); }
-
-  .ed-field { margin-bottom: 13px; }
-  .ed-field label { display: block; font-size: 10px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 7px; font-weight: 750; }
-  .ed-input { width: 100%; background: var(--card2); border: 1px solid var(--border); border-radius: var(--r-xs); padding: 14px; color: #fff; font-size: 16px; }
-  .ed-input:focus { outline: none; border-color: var(--accent); }
-  textarea.ed-input { resize: vertical; min-height: 60px; line-height: 1.5; }
+  .rt-btn { flex: 1; min-width: 84px; min-height: 44px; padding: 0 12px; font-size: 14px; border-radius: var(--r-xs); }
+  .ed-field { margin-bottom: 14px; min-width: 0; }
+  .ed-field label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; font-weight: 550; }
+  .ed-input { width: 100%; min-height: 48px; background: var(--fill); border: none; border-radius: var(--r-xs); padding: 12px; font-size: 16px; }
+  .pad > .ed-field .ed-input { background: var(--card); }
+  select.ed-input { padding-right: 6px; }
+  textarea.ed-input { resize: vertical; min-height: 66px; line-height: 1.45; }
   .ed-row { display: flex; gap: 8px; }
   .ed-row .ed-field { flex: 1; }
-  .seg-btn { flex: 1; background: var(--card2); border: 1px solid var(--border); color: var(--muted); border-radius: var(--r-xs); padding: 12px; font-size: 13px; font-weight: 750; transition: background 0.15s, color 0.15s; }
-  .seg-btn.on { background: var(--elev); color: #fff; border-color: var(--border2); }
-  .day-edit { background: var(--glass), var(--card); border: 1px solid var(--border); border-radius: var(--r); margin-bottom: 12px; overflow: hidden; box-shadow: var(--sh-1); }
-  .day-edit-head { display: flex; align-items: center; gap: 11px; padding: 15px 16px; }
-  .day-code { min-width: 36px; height: 36px; padding: 0 8px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 800; color: #fff; flex-shrink: 0; box-shadow: var(--hi); }
-  .day-edit-body { border-top: 1px solid var(--hair); padding: 15px 16px; }
-  .swatch-row { display: flex; gap: 9px; flex-wrap: wrap; margin-bottom: 12px; }
-  .swatch { width: 36px; height: 36px; border-radius: 11px; border: 2px solid transparent; box-shadow: var(--hi); transition: transform 0.16s var(--spring); }
-  .swatch:active { transform: scale(0.88); }
-  .swatch.sel { border-color: #fff; box-shadow: 0 0 0 2px var(--bg); }
-  .ex-edit-row { display: flex; align-items: center; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--hair); }
-  .ex-edit-row:last-of-type { border-bottom: none; }
-  .ex-edit-row .eei { flex: 1; min-width: 0; }
-  .ex-edit-row .een { font-size: 14.5px; font-weight: 680; letter-spacing: -0.015em; }
-  .ex-edit-row .ees { font-size: 11px; color: var(--muted); margin-top: 3px; }
-  .icon-btn { background: var(--card2); border: 1px solid var(--border2); border-radius: var(--r-xs); width: 38px; height: 38px; color: var(--muted); flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: background 0.15s, transform 0.16s var(--spring); }
-  .icon-btn:active { background: var(--elev); transform: scale(0.92); }
-  .form-actions { display: flex; gap: 10px; margin-top: 6px; }
+  .ed-row .ed-field.fix { flex: 0 0 110px; } .ed-row .ed-field.fix.s { flex-basis: 84px; }
+  .seg-btn { flex: 1; min-height: 44px; color: var(--muted); font-size: 14px; border-radius: var(--r-xs); }
+  .seg-btn.on { background: var(--ink); color: var(--on-ink); }
+  .day-edit { background: var(--card); border-radius: var(--r); margin-bottom: 10px; overflow: hidden; }
+  .day-edit-head { display: flex; align-items: center; gap: 13px; padding: 12px 14px; width: 100%; text-align: left; }
+  .day-edit-body { padding: 6px 14px 14px; }
+  .swatch-row { display: flex; gap: 8px; flex-wrap: wrap; padding: 3px; }
+  .swatch { width: 32px; height: 32px; border-radius: 50%; }
+  .swatch.sel { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--text); }
+  .ex-edit-row { display: flex; align-items: center; gap: 6px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .ex-edit-row .eei { flex: 1; min-width: 0; cursor: pointer; }
+  .ex-edit-row .een { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+  .ex-edit-row .ees { font-size: 13px; color: var(--muted); margin-top: 1px; }
+  .icon-btn { background: var(--fill); border-radius: var(--r-xs); width: 38px; height: 40px; color: var(--muted); flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+  .icon-btn:active { background: var(--fill2); }
+  .ex-form { background: var(--card); box-shadow: inset 0 0 0 1.5px var(--fill2); border-radius: var(--r-sm); padding: 14px; margin: 10px 0; }
+  .form-actions { display: flex; gap: 10px; margin-top: 4px; }
+  .btn-pair { display: flex; gap: 10px; }
+  .pad > .btn-pair .backup-btn { background: var(--card); }
 
-  .toast { position: fixed; bottom: calc(var(--nav-h) + 22px); left: 50%; transform: translateX(-50%); background: color-mix(in srgb, var(--elev) 94%, transparent); backdrop-filter: blur(20px) saturate(1.5); -webkit-backdrop-filter: blur(20px) saturate(1.5); color: #fff; padding: 14px 22px; border-radius: 999px; font-size: 13.5px; font-weight: 700; z-index: 90; box-shadow: var(--sh-2), var(--hi); animation: toastIn 0.34s var(--spring); max-width: 90%; text-align: center; border: 1px solid var(--border2); }
-  @keyframes toastIn { from { opacity: 0; transform: translate(-50%, 14px) scale(0.94); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
-  .storage-warn { margin: 12px 16px 0; padding: 12px 14px; background: color-mix(in srgb, var(--push) 10%, var(--card)); border: 1px solid color-mix(in srgb, var(--push) 26%, transparent); border-radius: var(--r-sm); font-size: 11.5px; color: #f0b591; line-height: 1.5; display: flex; gap: 9px; align-items: flex-start; }
-  .storage-warn .ic-sm { flex-shrink: 0; margin-top: 1px; }
-  .backup-btn { flex: 1; background: var(--card2); border: 1px solid var(--border2); color: var(--text); border-radius: var(--r-sm); padding: 15px; font-size: 14px; font-weight: 750; display: flex; align-items: center; justify-content: center; gap: 8px; transition: background 0.15s, transform 0.16s var(--spring); }
-  .backup-btn:active { background: var(--elev); transform: scale(0.97); }
+  .toast { position: fixed; bottom: calc(var(--nav-h) + 14px); left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--on-ink); padding: 12px 18px; border-radius: 14px; font-size: 14px; font-weight: 600; z-index: 130; width: max-content; max-width: min(360px, calc(100vw - 32px)); text-align: center; box-shadow: var(--float); animation: toastIn 0.28s var(--ease); }
+  @keyframes toastIn { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
+  .storage-warn { margin: 0 12px 10px; padding: 12px 14px; background: var(--pr-soft); color: var(--pr); border-radius: var(--r-sm); font-size: 13px; line-height: 1.5; display: flex; gap: 9px; align-items: flex-start; }
+  .storage-warn .ic-sm { margin-top: 1px; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
@@ -610,6 +578,7 @@ function deepCopy(o){ return JSON.parse(JSON.stringify(o)); }
 // ---- settings ----
 function getSetting(k, def){ return DB.get('set_'+k, def); }
 function setSetting(k, v){ DB.set('set_'+k, v); }
+function setTheme(v){ setSetting('theme', v); applyTheme(v); render(); }
 function toggleSetting(k, def){ setSetting(k, !getSetting(k, def)); render(); }
 
 // ---- routines ----
@@ -686,11 +655,6 @@ function allExerciseNames(){
   getRoutines().forEach(r=>r.days.forEach(d=>d.exercises.forEach(e=>set.add(e.name))));
   getHistory().forEach(s=>Object.keys(s.exercises).forEach(n=>set.add(n)));
   return [...set].sort((a,b)=>a.localeCompare(b));
-}
-function exColor(name){
-  for(const d of days()){ if(d.exercises.some(e=>e.name===name)) return d.color; }
-  for(const r of getRoutines()){ for(const d of r.days){ if(d.exercises.some(e=>e.name===name)) return d.color; } }
-  return '#888';
 }
 
 // ---- superset pairing ----
@@ -927,7 +891,7 @@ function beep(kind){
   } catch(e){}
   if(navigator.vibrate) navigator.vibrate(kind==='work-start'?[120,80,120,80,200]:[200,100,200]);
 }
-function phaseAccent(kind){ return kind==='rest' ? 'var(--cond)' : 'var(--accent)'; }
+function phaseAccent(kind){ return kind==='rest' ? 'var(--good)' : 'var(--accent)'; }
 // Run a queue of phases [{kind:'work'|'rest', label, seconds}]; auto-advances (hands-free).
 // `more` ({names, at}) is set when the set just logged finished its exercise, so
 // the timer can offer "Add set" — go back to that exercise with one more set.
@@ -988,16 +952,17 @@ function updateTimerView(){
   const t = state.timer; if(!t) return;
   const el = document.getElementById('timerT'); if(!el) return;
   el.textContent = fmtTime(Math.max(0,t.remaining));
-  const ph = t.phases[t.idx];
   const ring = document.getElementById('timerRing');
-  if(ring){ const pct = t.total ? (t.remaining/t.total) : 0; ring.style.background =
-    `conic-gradient(${phaseAccent(ph.kind)} ${pct*360}deg, #222 0deg)`; }
+  if(ring) ring.style.strokeDashoffset = timerOffset(t);
 }
+const RING_C = 2 * Math.PI * 131;
+function timerOffset(t){ return (RING_C * (1 - (t.total ? Math.max(0, Math.min(1, t.remaining/t.total)) : 0))).toFixed(1); }
 
 // ================================================================
 //  TOAST
 // ================================================================
 function toast(msg){
+  document.querySelectorAll('.toast').forEach(t=>t.remove());   // newest replaces, never stacks
   const t = document.createElement('div'); t.className='toast'; t.textContent=msg;
   document.body.appendChild(t); setTimeout(()=>t.remove(),2200);
 }
@@ -1818,7 +1783,7 @@ function renderExPicker(){
     : 'Same muscle group — pick a replacement';
   let chips = `<button class="chip ${p.muscle==='__all__'?'on':''}" onclick="pickerSetMuscle('__all__')">All</button>`;
   withEntries.forEach(m=>{
-    chips += `<button class="chip ${p.muscle===m?'on':''}" style="--mc:${muscleColor(m)}" onclick="pickerSetMuscle('${sq(m)}')">${esc(m)}</button>`;
+    chips += `<button class="chip ${p.muscle===m?'on':''}" onclick="pickerSetMuscle('${sq(m)}')">${esc(m)}</button>`;
   });
   let list = '';
   // Suggestions: things you've added on the fly to this day before. Only on the
@@ -1847,15 +1812,15 @@ function renderExPicker(){
     }
   }
   groups.forEach(m=>{
-    list += `<div class="lib-group"><div class="lib-head" style="color:${muscleColor(m)}">${esc(m)}</div>`;
+    list += `<div class="lib-group"><div class="lib-head">${esc(m)}</div>`;
     (EXERCISE_LIBRARY[m]||[]).forEach(e=>{
       const cur = p.origName===e.name;
       list += `<button class="lib-item ${cur?'cur':''}" data-n="${esc(e.name.toLowerCase())}" onclick="choosePickerItem('${sq(m)}','${sq(e.name)}')">
         <div class="lit">
-          <div class="li-n">${esc(e.name)}${cur?'<span class="li-cur">current</span>':''}</div>
+          <div class="li-n">${esc(e.name)}${cur?'<span class="li-cur">Current</span>':''}</div>
           <div class="li-e">${esc(e.equipment||'')} · ${esc(libSummary(e))}</div>
         </div>
-        ${ico(cur?'check':'right','ic-sm')}
+        ${ico(cur?'check':adding?'plus':'swap','ic-sm')}
       </button>`;
     });
     list += `</div>`;
@@ -1881,9 +1846,9 @@ function renderExPicker(){
 }
 // Marks a card whose exercise was substituted for, or added to, this workout.
 function swapTagHTML(ex){
-  if(isExtra(ex.name)) return `<span class="swap-tag added" title="${isPromoted(ex.name)?'Added today, kept in your programme':'Added to this workout only'}">${ico('plus','ic-xs')}ADDED</span>`;
+  if(isExtra(ex.name)) return `<span class="swap-tag added" title="${isPromoted(ex.name)?'Added today, kept in your programme':'Added to this workout only'}">${ico('plus','ic-xs')}Added</span>`;
   const orig = isSwapped(ex.name);
-  return orig ? `<span class="swap-tag" title="Swapped in for ${esc(orig)}">${ico('swap','ic-xs')}SWAP</span>` : '';
+  return orig ? `<span class="swap-tag" title="Swapped in for ${esc(orig)}">${ico('swap','ic-xs')}Swapped</span>` : '';
 }
 // ---- compact, icon-led exercise actions ----
 function actBtn(icon, label, click, cls){
@@ -2255,13 +2220,7 @@ const MUSCLE_RULES = [
   [/plank|crunch|\babs?\b|core|sit-?up|hollow|leg raise|rollout/, 'Core'],
   [/burpee|sprint|\brun\b|jog|erg|cardio|bag|conditioning|jump ?rope|skip/, 'Conditioning'],
 ];
-const MUSCLE_COLOR = {
-  'Chest':'#FF6B2C', 'Back':'#2B8AF0', 'Shoulders':'#F4A012', 'Side Delts':'#9C7BFF',
-  'Rear Delts':'#7048E8', 'Triceps':'#E8590C', 'Biceps':'#1971C2', 'Quads':'#2FD27A',
-  'Hamstrings':'#12B886', 'Calves':'#15AABF', 'Core':'#E64980', 'Conditioning':'#FF8787',
-  'Other':'#5a6473'
-};
-const MUSCLE_GROUPS = Object.keys(MUSCLE_COLOR);
+const MUSCLE_GROUPS = ['Chest', 'Back', 'Shoulders', 'Side Delts', 'Rear Delts', 'Triceps', 'Biceps', 'Quads', 'Hamstrings', 'Calves', 'Core', 'Conditioning', 'Other'];
 
 // ---- exercise library ----
 // Established movements grouped by the muscle they primarily train. Entries only
@@ -2409,7 +2368,6 @@ function muscleForName(name){
   }
   return muscleOf(name);
 }
-function muscleColor(m){ return MUSCLE_COLOR[m] || '#5a6473'; }
 // Planned = active routine's main (non-express) days; Actual = sets logged in last 7 days.
 function computeVolume(){
   const r = activeRoutine();
@@ -2514,9 +2472,53 @@ function onPick(sel, exName, s, kind){
 function fmtDate(iso, opts){ return new Date(iso).toLocaleDateString(undefined, opts||{month:'short',day:'numeric'}); }
 function histDayColor(s){ return s.color || dayColorFor(s.day) || '#888'; }
 function histFocus(s){ return s.focus || (getDay(s.day) ? getDay(s.day).focus : ''); }
-function sessLabel(s){
-  const exp = s.express!==undefined ? s.express : (getDay(s.day) ? getDay(s.day).express : false);
-  return exp ? esc(histFocus(s)) : ('Day '+s.day+' · '+esc(histFocus(s)));
+function sessLabel(s){ return esc(histFocus(s)) || 'Day '+esc(s.day); }
+
+// ---- shared display pieces (read-only: nothing here writes to storage) ----
+// Text colour that stays readable on a day colour (they're user-chosen).
+function inkOn(hex){
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex||'')); if(!m) return '#fff';
+  const ch = [0,2,4].map(i=>{ const c = parseInt(m[1].substr(i,2),16)/255; return c<=0.03928 ? c/12.92 : Math.pow((c+0.055)/1.055, 2.4); });
+  return (0.2126*ch[0] + 0.7152*ch[1] + 0.0722*ch[2]) > 0.3 ? '#14161A' : '#fff';
+}
+function badgeHTML(code, color, cls){
+  return `<span class="badge ${cls||''}" style="background:${esc(color)};color:${inkOn(color)}" aria-hidden="true">${esc(code)}</span>`;
+}
+function headHTML(back, title, sub, right, extra){
+  return `<div class="sess-head"><div class="sess-headrow">
+      <button class="back" onclick="${back}" aria-label="Back">${ico('left')}</button>
+      <div class="st"><h2>${title}</h2>${sub?`<div class="muscles">${sub}</div>`:''}</div>
+      ${right||''}
+    </div>${extra||''}</div>`;
+}
+function sessStats(s){
+  const lists = Object.entries(s.exercises||{});
+  return {
+    ex: lists.length,
+    sets: lists.reduce((a,[,arr])=>a+arr.filter(Boolean).length, 0),
+    // reflects dumbbell mode + 1×/2× count
+    vol: Math.round(lists.reduce((a,[nm,arr])=>a + sessMult(s,nm)*arr.filter(Boolean).reduce((b,x)=>b+(+x.w||0)*(+x.reps||0),0), 0)),
+  };
+}
+function statHTML(v, label, unit){ return `<div class="stat"><b>${v}${unit?`<i>${unit}</i>`:''}</b><span>${label}</span></div>`; }
+// Heaviest set (then most reps) of one exercise in a session, as text.
+function bestSetTxt(name, arr){
+  const sets = arr.filter(Boolean); if(!sets.length) return '';
+  const track = trackForName(name);
+  if(track==='time') return fmtTime(Math.max(...sets.map(x=>+x.sec||0)));
+  if(track==='interval') return Math.max(...sets.map(x=>+x.rounds||0))+' rounds';
+  const b = sets.slice().sort((x,y)=>(+y.w||0)-(+x.w||0) || (+y.reps||0)-(+x.reps||0))[0];
+  return (+b.w) ? (+b.w)+' kg × '+(+b.reps||0) : (+b.reps||0)+' reps';
+}
+function relDay(iso){
+  const a = new Date(iso), b = new Date(); a.setHours(0,0,0,0); b.setHours(0,0,0,0);
+  const n = Math.round((b-a)/864e5);
+  return n===0 ? 'today' : n===1 ? 'yesterday' : (n>1 && n<14) ? n+' days ago' : fmtDate(iso);
+}
+function lastDoneOn(dayCode, rid){
+  const h = getHistory();
+  for(let i=h.length-1;i>=0;i--) if(h[i].day===dayCode && (!h[i].routineId || h[i].routineId===rid)) return h[i].date;
+  return null;
 }
 
 function refreshDatalist(){
@@ -2551,15 +2553,44 @@ function render(){
 }
 
 function dayButtonHTML(d){
-  const title = d.express ? esc(d.focus) : 'Day '+d.code;
-  const sub = d.express ? 'Full Body' : esc(d.focus);
-  const resumable = hasResumable(d.code);
-  return `<button class="day-btn" style="--dc:${d.color}" onclick="openDay('${d.code}')">
-    <div class="big">${title}</div>
-    <div class="small">${sub}</div>
-    <div class="meta">${resumable
-      ? ico('rotate','ic-xs')+'<span>Continue</span>'
-      : '<span>'+d.exercises.length+' ex'+(d.duration?' · '+esc(d.duration):'')+'</span>'}</div>
+  const last = lastDoneOn(d.code, (activeRoutine()||{}).id);
+  const sub = hasResumable(d.code)
+    ? `<div class="r2 now">Continue today's workout</div>`
+    : `<div class="r2">${d.exercises.length} exercise${d.exercises.length===1?'':'s'}${d.duration?' · '+esc(d.duration):''}${last?' · '+relDay(last):''}</div>`;
+  return `<button class="row" onclick="openDay('${sq(d.code)}')">
+    ${badgeHTML(d.code, d.color)}
+    <div class="rt"><div class="r1">${esc(d.focus) || 'Day '+esc(d.code)}</div>${sub}</div>
+    ${ico('right','ic-sm')}
+  </button>`;
+}
+// Mon–Sun activity strip plus this week's totals, derived from history.
+function renderWeek(){
+  const now = new Date(), start = new Date(now);
+  start.setHours(0,0,0,0); start.setDate(start.getDate() - (start.getDay()+6)%7);
+  const byDay = {}, tot = { n:0, sets:0, vol:0 };
+  getHistory().forEach(s=>{
+    if(new Date(s.date) < start) return;
+    byDay[dayKey(s.date)] = s;
+    const st = sessStats(s); tot.n++; tot.sets += st.sets; tot.vol += st.vol;
+  });
+  let h = `<div class="panel"><div class="week-t">This week</div><div class="week">`;
+  for(let i=0;i<7;i++){
+    const d = new Date(start); d.setDate(d.getDate()+i);
+    const s = byDay[dayKey(d)], today = dayKey(d)===dayKey();
+    const cls = 'wd' + (today?' today':'') + (d>now?' future':'');
+    const lbl = d.toLocaleDateString(undefined,{weekday:'narrow'});
+    h += s
+      ? `<button class="${cls}" onclick="setTab('history');openSession('${s.date}')" aria-label="${esc(fmtDate(s.date,{weekday:'long'}))}: ${sessLabel(s)}">${lbl}<span class="dot hit" style="background:${esc(histDayColor(s))};color:${inkOn(histDayColor(s))}">${esc(s.day)}</span></button>`
+      : `<div class="${cls}">${lbl}<span class="dot">${d.getDate()}</span></div>`;
+  }
+  return h + `</div><div class="stats">${statHTML(tot.n, tot.n===1?'workout':'workouts')}${statHTML(tot.sets,'sets')}${statHTML(tot.vol.toLocaleString(),'volume','kg')}</div></div>`;
+}
+function sessionRowHTML(s){
+  const st = sessStats(s);
+  return `<button class="row" onclick="setTab('history');openSession('${s.date}')">
+    ${badgeHTML(s.day, histDayColor(s))}
+    <div class="rt"><div class="r1">${sessLabel(s)}</div><div class="r2">${fmtDate(s.date,{weekday:'short',month:'short',day:'numeric'})}</div></div>
+    <div class="rv"><b>${st.sets} sets</b>${st.vol ? st.vol.toLocaleString()+' kg' : st.ex+' exercises'}</div>
   </button>`;
 }
 
@@ -2567,11 +2598,8 @@ function renderToday(){
   const r = activeRoutine();
   const main = r.days.filter(d=>!d.express);
   const exp = r.days.filter(d=>d.express);
-  let h = `<div class="header">
-    <div class="eyebrow">${new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</div>
-    <h1>Today</h1>
-    <div class="sub">Pick a day to start logging</div>
-  </div>`;
+  let h = `<div class="header"><h1>Today</h1>
+    <div class="sub">${new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</div></div>`;
   if(!storageOK){
     h += `<div class="storage-warn">${ico('warn','ic-sm')}<span>Running in preview mode — history won't persist here. Save this file to your device and open it directly for full saving.</span></div>`;
   }
@@ -2582,63 +2610,51 @@ function renderToday(){
     const sets = Object.values(act.logged||{}).reduce((a,arr)=>a+(arr||[]).filter(Boolean).length,0);
     if(ad){
       h += `<div class="resume-card">
-        <div class="rtxt">
-          <div class="rlbl">${ico('flame','ic-xs')}In progress</div>
-          <div class="rname" style="color:${ad.color}">${ad.express?esc(ad.focus):'Day '+ad.code+' · '+esc(ad.focus)}</div>
-          <div class="rmeta">${sets} set${sets===1?'':'s'} logged · started ${new Date(act.startedAt).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}</div>
+        ${badgeHTML(ad.code, ad.color)}
+        <div class="rt">
+          <div class="rlbl">In progress</div>
+          <div class="rname">${esc(ad.focus) || 'Day '+esc(ad.code)}</div>
+          <div class="rmeta">${sets} set${sets===1?'':'s'} · started ${new Date(act.startedAt).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}</div>
         </div>
-        <button class="rgo" onclick="openDay('${ad.code}')">${ico('play','ic-xs')}Resume</button>
+        <button class="btn primary" onclick="openDay('${sq(ad.code)}')">Resume</button>
       </div>`;
     }
   }
-  h += `<div class="routine-name">${ico('clipboard','ic-sm')}${esc(r.name)}</div>`;
+  h += renderWeek();
   if(!r.days.length){
     h += `<div class="empty-ex">This routine has no days yet.<br>Add some in Programme → Manage routines.</div>`;
   }
   if(main.length){
-    h += `<div class="sec-label">Main Split</div><div class="day-grid">` + main.map(dayButtonHTML).join('') + `</div>`;
+    h += `<div class="sec-label">Start a workout</div><p class="sec-note">${esc(r.name)}</p>
+      <div class="rows">` + main.map(dayButtonHTML).join('') + `</div>`;
   }
   if(exp.length){
-    h += `<div class="sec-label" style="margin-top:18px">Express · time-constrained</div>
-      <p class="express-note">Faster full-body sessions you can sub in occasionally. The lifts track right alongside your main days.</p>
-      <div class="day-grid">` + exp.map(dayButtonHTML).join('') + `</div>`;
+    h += `<div class="sec-label">Express</div>
+      <p class="sec-note">Shorter full-body sessions. Lifts track alongside your main days.</p>
+      <div class="rows">` + exp.map(dayButtonHTML).join('') + `</div>`;
   }
-  h += `</div>`;
-
   const hist = getHistory().slice(-3).reverse();
   if(hist.length){
-    h += `<div class="pad"><div class="sec-label">Recent Sessions</div>`;
-    hist.forEach(s=>{
-      const exCount = Object.keys(s.exercises).length;
-      const totalSets = Object.values(s.exercises).reduce((a,arr)=>a+arr.filter(Boolean).length,0);
-      h += `<div class="wk-card" onclick="setTab('history');openSession('${s.date}')">
-        <div class="wk-top">
-          <div><div class="wk-day" style="color:${histDayColor(s)}">${sessLabel(s)}</div>
-          <div class="wk-date">${fmtDate(s.date,{weekday:'short',month:'short',day:'numeric'})}</div></div>
-          <div class="wk-stats"><b>${totalSets}</b> sets<br>${exCount} exercises</div>
-        </div></div>`;
-    });
-    h += `</div>`;
+    h += `<div class="sec-label">Recent</div><div class="rows">` + hist.map(sessionRowHTML).join('') + `</div>`;
   }
-  return h;
+  return h + `</div>`;
 }
 
 function lastPRLine(ex){
   const ls = lastSessionSets(ex.name); const pr = prFor(ex.name);
   const track = trackOf(ex);
-  let lastTxt = '—';
+  let lastTxt = '';
   if(ls){
     if(track==='reps') lastTxt = ls.sets.map(x=>x.reps).join(', ');
     else if(track==='time') lastTxt = ls.sets.map(x=>fmtTime(x.sec)).join(', ');
     else if(track==='interval') lastTxt = ls.sets.map(x=>x.rounds+' rounds').join(', ');
     else lastTxt = ls.sets.map(x=>x.w+'×'+x.reps).join(', ');
   }
-  const prLabel = track==='weight' ? 'PR' : 'Best';
-  return `<div class="last-time">
-    <span class="pill">Last: <b>${esc(lastTxt)}</b></span>
-    ${pr?`<span class="pill">${prLabel}: <b style="color:var(--pr)">${esc(fmtMetric(track, pr))}</b></span>`:''}
-    ${lastNotePillHTML(ex.name)}
-  </div>` + notePreviewHTML(ex.name);
+  // weighted lifts show last time in the table's Previous column, except on narrow phones
+  const pills = (lastTxt ? `<span class="pill ${track==='weight'?'only-narrow':''}">Last <b>${esc(lastTxt)}</b></span>` : '')
+    + (pr ? `<span class="pill pr">${ico('trophy','ic-xs')}${track==='weight'?'PR':'Best'} <b>${esc(fmtMetric(track, pr))}</b></span>` : '')
+    + lastNotePillHTML(ex.name);
+  return (pills ? `<div class="last-time">${pills}</div>` : '') + notePreviewHTML(ex.name);
 }
 // Pressable pill linking to the most recent note recorded for this exercise.
 function lastNotePillHTML(exName){
@@ -2653,8 +2669,8 @@ function cuesHTML(ex){
   if(!ex.cues && !ex.why) return '';
   return `<button class="meta-toggle" onclick="toggleMeta(this)"><span>Show cues &amp; rationale</span>${ico('down','ic-xs')}</button>
     <div class="meta-detail hidden">
-      ${ex.cues?`<div class="label" style="margin:12px 0 5px">Cues</div><div class="cues">${esc(ex.cues)}</div>`:''}
-      ${ex.why?`<div class="why"><div class="label" style="margin-bottom:4px">Why</div><div class="why-text">${esc(ex.why)}</div></div>`:''}
+      ${ex.cues?`<div class="label" style="margin:14px 0 2px">Cues</div><div class="cues">${esc(ex.cues)}</div>`:''}
+      ${ex.why?`<div class="why"><div class="label" style="margin-bottom:2px">Why</div><div class="why-text">${esc(ex.why)}</div></div>`:''}
     </div>`;
 }
 function cuesHTML2(A, B){
@@ -2678,14 +2694,15 @@ function setRowHTML(ex, s, opts){
   const logged = state.logged[ex.name]||[];
   const done = logged[s];
   const track = trackOf(ex);
+  const cls = `set-row ${done?'logged-row':''} ${opts.next&&!done?'next':''} ${opts.awaiting?'awaiting':''}`;
+  const idx = `<div class="c-idx set-idx">${s+1}</div>`;
 
   // ---- timed (e.g. plank): a Start button that counts down then auto-rests ----
   if(track==='time'){
     const workSec = Math.max(1, +ex.workSec||45);
-    return `<div class="set-row time-row">
-      <div class="set-idx">${s+1}</div>
-      <button class="time-btn ${done?'done':''}" onclick="${done?`unlogSet('${sq(ex.name)}',${s})`:`startWork('${sq(ex.name)}',${s})`}">
-        ${done ? ico('check')+fmtTime(done.sec)+' done' : icoF('play','ic-sm')+'Start '+fmtTime(workSec)}
+    return `<div class="${cls}">${idx}
+      <button class="time-btn" onclick="${done?`unlogSet('${sq(ex.name)}',${s})`:`startWork('${sq(ex.name)}',${s})`}">
+        ${done ? ico('check','ic-sm')+fmtTime(done.sec)+' done' : icoF('play','ic-sm')+'Start '+fmtTime(workSec)}
       </button>
     </div>`;
   }
@@ -2694,20 +2711,15 @@ function setRowHTML(ex, s, opts){
   const lastReps = ls && ls.sets.length ? ls.sets[ls.sets.length-1].reps : '';
   let rDef = done ? done.reps : (lastReps!=='' ? lastReps : (parseInt(ex.reps)||10));
   const rVal = isNaN(parseFloat(rDef)) ? '10' : String(parseFloat(rDef));
-  const rSel = `<select class="picker" id="r_${key}_${s}" data-prev-val="${rVal}" onchange="onPick(this,'${sq(ex.name)}',${s},'reps')">`+
-    pickerOptsHTML(REP_OPTS, rVal)+`</select>`;
+  const rSel = `<div class="pwrap"><select class="picker" id="r_${key}_${s}" data-prev-val="${rVal}" aria-label="Set ${s+1} reps" onchange="onPick(this,'${sq(ex.name)}',${s},'reps')">`+
+    pickerOptsHTML(REP_OPTS, rVal)+`</select></div>`;
+  const step = (id, dir, what) => `<button class="stepper" onclick="stepSel('${id}',${dir},'${sq(ex.name)}',${s})" tabindex="-1" aria-label="${dir<0?'Less':'More'} ${what}">${ico(dir<0?'minus':'plus','ic-sm')}</button>`;
+  const log = `<button class="set-log-btn" onclick="logSet('${sq(ex.name)}',${s},${ex.rest})" aria-pressed="${!!done}" aria-label="${done?'Undo':'Log'} set ${s+1}">${ico('check')}</button>`;
 
   // ---- reps only (e.g. burpees): reps picker + steppers, no weight ----
   if(track==='reps'){
-    return `<div class="set-row ${done?'logged-row':''} ${opts.awaiting?'awaiting':''}">
-      <div class="set-idx">${s+1}</div>
-      <div class="field r" style="flex:1">
-        <button class="stepper" onclick="stepSel('r_${key}_${s}',-1,'${sq(ex.name)}',${s})" tabindex="-1">${ico('minus','ic-sm')}</button>
-        <div class="pwrap">${rSel}<span class="caret">${ico('down','ic-xs')}</span></div>
-        <button class="stepper" onclick="stepSel('r_${key}_${s}',1,'${sq(ex.name)}',${s})" tabindex="-1">${ico('plus','ic-sm')}</button>
-      </div>
-      <button class="set-log-btn ${done?'logged':''}" onclick="logSet('${sq(ex.name)}',${s},${ex.rest})">${done?ico('check'):'Log'}</button>
-    </div>`;
+    const id = `r_${key}_${s}`;
+    return `<div class="${cls}">${idx}<div class="field c-r wide">${step(id,-1,'reps')}${rSel}${step(id,1,'reps')}</div>${log}</div>`;
   }
 
   // ---- weight + reps (default) ----
@@ -2719,20 +2731,15 @@ function setRowHTML(ex, s, opts){
   else if(lastW!=='') wDef = lastW;
   else wDef = isDumbbell(ex) ? 10 : (isBodyweight(ex) ? 0 : 20);
   const wVal = isNaN(parseFloat(wDef)) ? '' : String(parseFloat(wDef));
-  const wSel = `<select class="picker" id="w_${key}_${s}" data-prev-val="${wVal}" onchange="onPick(this,'${sq(ex.name)}',${s},'weight')">`+
-    pickerOptsHTML(wOpts, wVal)+`</select>`;
-
-  return `<div class="set-row ${done?'logged-row':''} ${opts.awaiting?'awaiting':''}">
-    <div class="set-idx">${s+1}</div>
-    <div class="field w">
-      <button class="stepper" onclick="stepSel('w_${key}_${s}',-1,'${sq(ex.name)}',${s})" tabindex="-1">${ico('minus','ic-sm')}</button>
-      <div class="pwrap">${wSel}<span class="caret">${ico('down','ic-xs')}</span></div>
-      <button class="stepper" onclick="stepSel('w_${key}_${s}',1,'${sq(ex.name)}',${s})" tabindex="-1">${ico('plus','ic-sm')}</button>
-    </div>
-    <div class="field r">
-      <div class="pwrap">${rSel}<span class="caret">${ico('down','ic-xs')}</span></div>
-    </div>
-    <button class="set-log-btn ${done?'logged':''}" onclick="logSet('${sq(ex.name)}',${s},${ex.rest})">${done?ico('check'):'Log'}</button>
+  const id = `w_${key}_${s}`;
+  const wSel = `<div class="pwrap"><select class="picker" id="${id}" data-prev-val="${wVal}" aria-label="Set ${s+1} weight" onchange="onPick(this,'${sq(ex.name)}',${s},'weight')">`+
+    pickerOptsHTML(wOpts, wVal)+`</select></div>`;
+  const p = ls && ls.sets[s];
+  return `<div class="${cls}">${idx}
+    ${opts.noPrev ? '' : `<div class="c-prev">${p ? esc(p.w+' × '+p.reps) : '–'}</div>`}
+    <div class="field c-w">${step(id,-1,'weight')}${wSel}${step(id,1,'weight')}</div>
+    <div class="field c-r">${rSel}</div>
+    ${log}
   </div>`;
 }
 // small caption shown once per exercise when it uses two dumbbells (in DB mode)
@@ -2741,10 +2748,7 @@ function dbNote(ex){
     ? `<div class="db-note">${ico('dumbbell','ic-sm')}<span>Two dumbbells — pick <b>one dumbbell's</b> weight. Total load is ×2.</span></div>`
     : '';
 }
-function wHeadLabel(ex){
-  if(!snapOn(ex.name)) return 'Weight (kg)';
-  return effDbCount(ex)===2 ? 'Weight · kg/ea' : 'Weight (kg)';
-}
+function wHeadLabel(ex){ return snapOn(ex.name) && effDbCount(ex)===2 ? 'kg each' : 'kg'; }
 function setExDbn(name, n){ if(!state.dbn) state.dbn={}; state.dbn[name]=n; persistSession(); render(); }
 // Per-exercise dumbbell/other weight-mode switch (+ 1×/2× count) shown in the session.
 function snapToggleHTML(ex, showName){
@@ -2773,114 +2777,107 @@ function targetLabel(ex){
   if(track==='time') return `${ex.sets} × ${fmtTime(+ex.workSec||45)}`;
   return `${ex.sets} × ${esc(ex.reps)}`;
 }
-function headRowHTML(ex){
+function headRowHTML(ex, noPrev){
   const track = trackOf(ex);
   if(track==='time') return '';
-  if(track==='reps') return `<div class="sets-headrow"><div class="h-idx"></div><div class="h-col r" style="flex:1">Reps</div><div class="h-act"></div></div>`;
-  return `<div class="sets-headrow"><div class="h-idx"></div><div class="h-col w">${wHeadLabel(ex)}</div><div class="h-col r">Reps</div><div class="h-act"></div></div>`;
+  if(track==='reps') return `<div class="sets-headrow"><div class="c-idx">Set</div><div class="c-r wide">Reps</div><div class="c-act"></div></div>`;
+  return `<div class="sets-headrow"><div class="c-idx">Set</div>${noPrev?'':'<div class="c-prev">Previous</div>'}<div class="c-w">${wHeadLabel(ex)}</div><div class="c-r">Reps</div><div class="c-act"></div></div>`;
 }
-function renderSingleBlock(ex, idx, num, accent){
+// One pip per set in this workout (added sets included), filled as they're logged.
+function pipsHTML(done, total){
+  if(total<2 || total>12) return '';
+  let h = `<div class="pips" role="img" aria-label="${done} of ${total} sets logged">`;
+  for(let i=0;i<total;i++) h += `<i class="${i<done?'on':''}"></i>`;
+  return h + `</div>`;
+}
+// The tappable (and hold-to-drag) header every exercise card shares.
+function cardTopHTML(o){
+  return `<div class="ex-card ${o.cls||''} ${o.done?'done':''} ${o.open?'open':''}" data-ex="${esc(o.name)}">
+    <div class="ex-top" onpointerdown="cardDragDown(event,'${sq(o.name)}')" onclick="toggleBlock(${o.idx},[${o.members}])">
+      <div class="ex-num ${o.done?'complete':(o.open?'active':'')}">${o.done?ico('check','ic-sm'):o.num}</div>
+      <div class="ex-main">
+        <div class="ex-name">${o.title}</div>
+        <div class="ex-meta">${o.meta}</div>
+        ${o.pips||''}
+      </div>
+      <div class="ex-side">
+        <span class="chev" style="transform:rotate(${o.open?'180':'0'}deg)">${ico('down','ic-sm')}</span>
+        <span class="grip" title="Hold and drag to reorder">${icoF('grip','ic-sm')}</span>
+      </div>
+    </div>`;
+}
+function renderSingleBlock(ex, idx, num){
   const open = state.expanded===idx;
   const track = trackOf(ex);
   const logged = state.logged[ex.name]||[];
   const doneCount = logged.filter(Boolean).length;
-  const allDone = doneCount>=ex.sets;
-  let h = `<div class="ex-card ${allDone?'done':''} ${open?'open':''}" data-ex="${esc(ex.name)}" style="--accent:${accent}">
-    <div class="ex-top" onpointerdown="cardDragDown(event,'${sq(ex.name)}')" onclick="toggleBlock(${idx},[${idx}])">
-      <div class="ex-num ${allDone?'complete':(open?'active':'')}" style="${open&&!allDone?'background:'+accent:''}">${allDone?ico('check','ic-sm'):num}</div>
-      <div style="flex:1">
-        <div class="ex-name">${esc(ex.name)}${swapTagHTML(ex)}</div>
-        ${ex.equipment?`<div class="ex-equip">${esc(ex.equipment)}</div>`:''}
-      </div>
-      <div><div class="ex-target" style="color:${accent}">${targetLabel(ex)}</div>
-      <div class="ex-rest">${ico('clock','ic-xs')}<span>${restTxt(ex.rest)}${doneCount?' · '+doneCount+'/'+ex.sets:''}</span></div></div>
-      <span class="chev" style="transform:rotate(${open?'90':'0'}deg)">${ico('right','ic-sm')}</span>
-      <span class="grip" title="Hold and drag to reorder">${icoF('grip','ic-sm')}</span>
-    </div>`;
+  const total = setTarget(ex);
+  const allDone = total>0 && doneCount>=total;
+  let h = cardTopHTML({ name:ex.name, idx, members:idx, num, open, done:allDone,
+    title: esc(ex.name)+swapTagHTML(ex), meta: targetLabel(ex)+' · '+restTxt(ex.rest)+' rest', pips: pipsHTML(doneCount, total) });
   if(open){
-    h += `<div class="ex-body">` + lastPRLine(ex) + snapToggleHTML(ex, false) + dbNote(ex) +
-      `<div class="sets-wrap">` + headRowHTML(ex);
-    const total = Math.max(ex.sets + extraFor(ex.name), logged.length);
-    for(let s=0;s<total;s++) h += setRowHTML(ex, s, {});
+    h += `<div class="ex-body">` + (ex.equipment?`<div class="ex-equip">${esc(ex.equipment)}</div>`:'')
+      + lastPRLine(ex) + snapToggleHTML(ex, false) + dbNote(ex)
+      + `<div class="sets-wrap">` + headRowHTML(ex);
+    let next = 0; while(next<total && logged[next]) next++;
+    for(let s=0;s<total;s++) h += setRowHTML(ex, s, { next: s===next });
     h += `</div>`;
     h += actionRowHTML(ex, track!=='time' ? { label:'Add set', click:`addExtraSet('${sq(ex.name)}')` } : null);
-    if(allDone) h += `<div class="finish-banner">${ico('check','ic-sm')}<span>Exercise complete${track!=='time'?' — change any picker to adjust a set':''}</span></div>`;
+    if(allDone) h += `<div class="finish-banner">${ico('check','ic-xs')}<span>Exercise complete${track!=='time'?' — change any number to adjust a set':''}</span></div>`;
     h += cuesHTML(ex) + `</div>`;
   }
   h += `</div>`;
   return h;
 }
 // Interval / boxing: hands-free auto-cycling rounds of work + rest.
-function renderIntervalBlock(ex, idx, num, accent){
+function renderIntervalBlock(ex, idx, num){
   const open = state.expanded===idx;
   const done = !!(state.logged[ex.name] && state.logged[ex.name][0]);
   const rounds = +ex.rounds||3, workSec = +ex.workSec||180, restSec = +ex.restSec||60;
   const total = rounds*workSec + (rounds-1)*restSec;
-  let h = `<div class="ex-card ${done?'done':''} ${open?'open':''}" data-ex="${esc(ex.name)}" style="--accent:${accent}">
-    <div class="ex-top" onpointerdown="cardDragDown(event,'${sq(ex.name)}')" onclick="toggleBlock(${idx},[${idx}])">
-      <div class="ex-num ${done?'complete':(open?'active':'')}" style="${open&&!done?'background:'+accent:''}">${done?ico('check','ic-sm'):num}</div>
-      <div style="flex:1">
-        <div class="ex-name">${esc(ex.name)}${swapTagHTML(ex)}<span class="express-tag">INTERVAL</span></div>
-        ${ex.equipment?`<div class="ex-equip">${esc(ex.equipment)}</div>`:''}
-      </div>
-      <div><div class="ex-target" style="color:${accent}">${rounds} × ${fmtTime(workSec)}</div>
-      <div class="ex-rest">rest ${fmtTime(restSec)}</div></div>
-      <span class="chev" style="transform:rotate(${open?'90':'0'}deg)">${ico('right','ic-sm')}</span>
-      <span class="grip" title="Hold and drag to reorder">${icoF('grip','ic-sm')}</span>
-    </div>`;
+  let h = cardTopHTML({ name:ex.name, idx, members:idx, num, open, done,
+    title: esc(ex.name)+swapTagHTML(ex)+'<span class="tag">Interval</span>', meta: `${rounds} × ${fmtTime(workSec)} · ${fmtTime(restSec)} rest` });
   if(open){
-    h += `<div class="ex-body">`;
-    h += `<div class="last-time"><span class="pill">${rounds} rounds · ${fmtTime(workSec)} work · ${fmtTime(restSec)} rest</span><span class="pill">≈ ${fmtTime(total)} total</span></div>`;
-    h += `<div class="db-note">${ico('zap','ic-sm')}<span>Hands-free — it auto-cycles work → rest → next round. Best with sound on.</span></div>`;
-    h += `<button class="time-btn ${done?'done':''}" onclick="${done?`unlogSet('${sq(ex.name)}',0)`:`startInterval('${sq(ex.name)}')`}">${done?ico('check')+'Completed — tap to reset':icoF('play','ic-sm')+'Start '+rounds+' rounds'}</button>`;
+    h += `<div class="ex-body">` + (ex.equipment?`<div class="ex-equip">${esc(ex.equipment)}</div>`:'');
+    h += `<div class="db-note">${ico('zap','ic-sm')}<span>Hands-free: it cycles work and rest on its own, about ${fmtTime(total)} in total. Best with sound on.</span></div>`;
+    h += `<button class="time-btn ${done?'done':''}" onclick="${done?`unlogSet('${sq(ex.name)}',0)`:`startInterval('${sq(ex.name)}')`}">${done?ico('check','ic-sm')+'Completed — tap to reset':icoF('play','ic-sm')+'Start '+rounds+' rounds'}</button>`;
     h += cuesHTML(ex) + `</div>`;
   }
   h += `</div>`;
   return h;
 }
 
-function renderSupersetBlock(exs, ai, bi, num, accent){
+function renderSupersetBlock(exs, ai, bi, num){
   const A = exs[ai], B = exs[bi];
   const open = state.expanded===ai || state.expanded===bi;
-  const aDone = loggedCount(A.name) >= A.sets;
-  const bDone = loggedCount(B.name) >= B.sets;
-  const allDone = aDone && bDone;
+  const tA = setTarget(A), tB = setTarget(B);
+  const allDone = loggedCount(A.name) >= tA && loggedCount(B.name) >= tB;
   const totalDone = loggedCount(A.name) + loggedCount(B.name);
-  const totalSets = A.sets + B.sets;
   const ssRest = Math.max(A.rest, B.rest);
-  let h = `<div class="ex-card ss-card ${allDone?'done':''} ${open?'open':''}" data-ex="${esc(A.name)}" style="--accent:${accent}">
-    <div class="ex-top" onpointerdown="cardDragDown(event,'${sq(A.name)}')" onclick="toggleBlock(${ai},[${ai},${bi}])">
-      <div class="ex-num ${allDone?'complete':(open?'active':'')}" style="${open&&!allDone?'background:'+accent:''}">${allDone?ico('check','ic-sm'):num}</div>
-      <div style="flex:1">
-        <div class="ex-name">${esc(A.name)}${swapTagHTML(A)} <span class="ss-plus">+</span> ${esc(B.name)}${swapTagHTML(B)}<span class="ss-tag">SUPERSET</span></div>
-        <div class="ex-equip">Alternate · rest only after both</div>
-      </div>
-      <div><div class="ex-target ss-rest" style="color:${accent}">${ico('clock','ic-xs')}${restTxt(ssRest)}</div>
-      <div class="ex-rest">${totalDone}/${totalSets} sets</div></div>
-      <span class="chev" style="transform:rotate(${open?'90':'0'}deg)">${ico('right','ic-sm')}</span>
-      <span class="grip" title="Hold and drag to reorder">${icoF('grip','ic-sm')}</span>
-    </div>`;
+  let h = cardTopHTML({ cls:'ss-card', name:A.name, idx:ai, members:ai+','+bi, num, open, done:allDone,
+    title: `${esc(A.name)}${swapTagHTML(A)} <span class="ss-plus">+</span> ${esc(B.name)}${swapTagHTML(B)}`,
+    meta: `Superset · ${restTxt(ssRest)} rest after both`, pips: pipsHTML(totalDone, tA+tB) });
   if(open){
     h += `<div class="ex-body">`;
     h += `<div class="ss-info">${ssMini(A)}${ssMini(B)}</div>`;
     h += snapToggleHTML(A, true) + snapToggleHTML(B, true);
-    const rounds = Math.max(A.sets+extraFor(A.name), B.sets+extraFor(B.name),
-                            (state.logged[A.name]||[]).length, (state.logged[B.name]||[]).length);
+    const rounds = Math.max(tA, tB);
+    let next = 0; while(next<rounds && [A,B].every(e=>next>=setTarget(e) || (state.logged[e.name]||[])[next])) next++;
+    h += `<div class="sets-wrap">`;
     for(let rd=0; rd<rounds; rd++){
       h += `<div class="ss-round">Round ${rd+1}</div>`;
       [A,B].forEach(ex=>{
         const other = ex===A ? B : A;
         const lg = state.logged[ex.name]||[];
         const og = state.logged[other.name]||[];
-        const totalForEx = Math.max(ex.sets + extraFor(ex.name), lg.length);
-        if(rd >= totalForEx) return; // this exercise has no set this round
+        if(rd >= setTarget(ex)) return; // this exercise has no set this round
         const awaiting = !lg[rd] && !!og[rd];
-        h += `<div class="ss-ex-label" style="color:${accent}">${esc(ex.name)} <span>${ex.sets}×${esc(ex.reps)}${effDbCount(ex)===2?' · kg/ea ×2':''}</span></div>`;
-        h += setRowHTML(ex, rd, { awaiting });
+        h += `<div class="ss-ex-label">${esc(ex.name)}<span>${ex.sets} × ${esc(ex.reps)}${effDbCount(ex)===2?' · kg each':''}</span></div>`;
+        h += setRowHTML(ex, rd, { awaiting, noPrev: true, next: rd===next && (awaiting || ex===A || rd>=tA) });
       });
     }
-    h += ssActionsHTML(A, B);
-    if(allDone) h += `<div class="finish-banner">${ico('check','ic-sm')}<span>Superset complete — change any picker to adjust a set</span></div>`;
+    h += `</div>` + ssActionsHTML(A, B);
+    if(allDone) h += `<div class="finish-banner">${ico('check','ic-xs')}<span>Superset complete — change any number to adjust a set</span></div>`;
     h += cuesHTML2(A, B) + `</div>`;
   }
   h += `</div>`;
@@ -2889,41 +2886,21 @@ function renderSupersetBlock(exs, ai, bi, num, accent){
 function ssMini(ex){
   const ls = lastSessionSets(ex.name); const pr = prFor(ex.name);
   return `<div class="ss-mini"><div class="ss-mini-n">${esc(ex.name)}</div>
-    <div class="ss-mini-v">Last ${ls? esc(ls.sets.map(x=>x.w+'×'+x.reps).join(', ')) : '—'}${pr?' · PR '+pr+'kg':''}</div></div>`
+    <div class="ss-mini-v">Last ${ls? esc(ls.sets.map(x=>x.w+'×'+x.reps).join(', ')) : '–'}${pr?' · PR '+pr+' kg':''}</div></div>`
     + (lastNoteFor(ex.name) || noteFor(ex.name) ? `<div class="last-time" style="margin:0">${lastNotePillHTML(ex.name)}</div>`+notePreviewHTML(ex.name) : '');
 }
 
 // Circular session-progress indicator for the sticky header.
-function ringHTML(pct){
-  const r = 24, c = 2 * Math.PI * r;
-  const off = c * (1 - Math.max(0, Math.min(100, pct)) / 100);
-  return `<div class="ring">
-    <svg viewBox="0 0 56 56" width="56" height="56">
-      <circle class="rbg" cx="28" cy="28" r="${r}"/>
-      <circle class="rfg" cx="28" cy="28" r="${r}" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/>
-    </svg>
-    <div class="rtx">${pct}%</div>
-  </div>`;
-}
 function renderSession(){
   const dayDef = sessionDay();
   if(!dayDef){ state.day=null; return renderToday(); }
-  const accent = dayDef.color;
   let totSets=0, totDone=0;
   dayDef.exercises.forEach(ex=>{ const es=setTarget(ex); totSets+=es; totDone += Math.min(loggedCount(ex.name), es); });
   const pct = totSets? Math.round(totDone/totSets*100) : 0;
-  const title = dayDef.express ? esc(dayDef.focus) : 'Day '+state.day+' · '+esc(dayDef.focus);
-  let h = `<div style="--accent:${accent}">
-    <div class="sess-head">
-      <button class="back" onclick="exitDay()">${ico('left','ic-sm')}Back</button>
-      <div class="sess-headrow">
-        <div class="st">
-          <h2 style="color:${accent}">${title}${dayDef.express?'<span class="express-tag">EXPRESS</span>':''}</h2>
-          <div class="muscles">${esc(dayDef.muscles)}</div>
-        </div>
-        ${ringHTML(pct)}
-      </div>
-    </div>`;
+  let h = headHTML('exitDay()', esc(dayDef.focus) || 'Day '+esc(state.day), esc(dayDef.muscles),
+    totSets ? `<div class="sess-count"><b>${totDone}</b> / ${totSets} sets</div>` : '',
+    `<div class="sess-bar ${pct>=100?'full':''}" role="progressbar" aria-label="Workout progress" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>`);
+  h += `<div>`;
   if(!dayDef.exercises.length){
     h += `<div class="empty-ex">No exercises in this day yet.<br>Add them in Programme → Manage routines.</div>`;
   }
@@ -2931,18 +2908,16 @@ function renderSession(){
   blocks.forEach((bl, i)=>{
     if(bl.type==='single'){
       const ex = dayDef.exercises[bl.a];
-      h += trackOf(ex)==='interval'
-        ? renderIntervalBlock(ex, bl.a, i+1, accent)
-        : renderSingleBlock(ex, bl.a, i+1, accent);
-    } else h += renderSupersetBlock(dayDef.exercises, bl.a, bl.b, i+1, accent);
+      h += trackOf(ex)==='interval' ? renderIntervalBlock(ex, bl.a, i+1) : renderSingleBlock(ex, bl.a, i+1);
+    } else h += renderSupersetBlock(dayDef.exercises, bl.a, bl.b, i+1);
   });
   h += `<div class="add-ex-wrap">
     <button class="add-ex-btn" onclick="openLibrary({mode:'addSession',muscle:'__all__'})">${ico('plus','ic-sm')}<span>Add exercise to this workout</span></button>
   </div>`;
   if(dayDef.exercises.length){
     h += `<div class="finish-wrap">
-      <button class="finish-btn" onclick="finishWorkout()">${ico('check')}<span>Finish workout${totDone?' · '+totDone+' set'+(totDone===1?'':'s'):''}</span></button>
-      <div class="finish-note">Progress saves automatically — leaving keeps this workout open so you can come back to it.</div>
+      <button class="finish-btn" onclick="finishWorkout()">Finish workout${totDone?' · '+totDone+' set'+(totDone===1?'':'s'):''}</button>
+      <div class="finish-note">Progress saves automatically. Leaving keeps this workout open so you can come back to it.</div>
     </div>`;
   }
   h += `</div>`;
@@ -2960,26 +2935,24 @@ function toggleMeta(btn){
 function renderTimer(){
   const t = state.timer;
   const ph = t.phases[t.idx];
-  const col = phaseAccent(ph.kind);
-  const multi = t.phases.length > 1;
-  const kindLabel = ph.kind==='rest' ? 'REST' : 'GO';
-  const stepInfo = multi ? `<div class="timer-step">${t.idx+1} / ${t.phases.length}</div>` : '';
+  const multi = t.phases.length > 1, last = t.idx >= t.phases.length-1, rest = ph.kind==='rest';
+  const label = ph.label && ph.label!=='Rest' ? ph.label : '';
   return `<div class="timer-overlay">
-    <div class="timer-phase" style="color:${col}">${kindLabel}</div>
-    <div class="timer-ring" id="timerRing" style="border-radius:50%;padding:14px;background:conic-gradient(${col} 360deg,#222 0)">
-      <div style="background:var(--bg);border-radius:50%;width:100%;height:100%;position:relative">
-        <div class="timer-num">
-          <div class="t" id="timerT">${fmtTime(t.remaining)}</div>
-          <div class="lbl">${esc(ph.label||(ph.kind==='rest'?'Rest':'Work'))}</div>
-          ${stepInfo}
-        </div>
+    <div class="timer-phase">${rest?'Rest':'Go'}</div>
+    <div class="timer-ring">
+      <svg viewBox="0 0 272 272" aria-hidden="true"><circle cx="136" cy="136" r="131"/>
+        <circle class="fg" id="timerRing" cx="136" cy="136" r="131" stroke-dasharray="${RING_C.toFixed(1)}" style="stroke:${phaseAccent(ph.kind)};stroke-dashoffset:${timerOffset(t)}"/></svg>
+      <div class="timer-num">
+        <div class="t" id="timerT">${fmtTime(t.remaining)}</div>
+        ${multi ? `<div class="timer-step">${t.idx+1} of ${t.phases.length}</div>` : ''}
       </div>
     </div>
+    <div class="timer-lbl">${esc(label)}</div>
     <div class="timer-controls">
-      <button class="timer-btn" onclick="addTimer(30)">+30s</button>
-      <button class="timer-btn primary" onclick="skipPhase()">${t.idx<t.phases.length-1?'Skip'+ico('right','ic-sm'):'Done'}</button>
+      <button class="btn" onclick="addTimer(30)">+30 sec</button>
+      <button class="btn primary" onclick="skipPhase()">${rest?'Skip rest':last?'Done':'Skip'}</button>
     </div>
-    ${t.more?`<button class="timer-add" onclick="timerAddSet()">${ico('plus','ic-sm')}${t.more.names.length===2?'Add another round':'Add another set'}</button>`:''}
+    ${t.more?`<button class="btn timer-add" onclick="timerAddSet()">${ico('plus','ic-sm')}${t.more.names.length===2?'Add another round':'Add another set'}</button>`:''}
     ${multi?`<button class="timer-stop" onclick="stopTimer()">Stop</button>`:''}
   </div>`;
 }
@@ -2987,13 +2960,13 @@ function renderTimer(){
 // ----------------- HISTORY -----------------
 function renderHistory(){
   const hist = getHistory();
-  let h = `<div class="header"><h1>History</h1><div class="sub">${hist.length} session${hist.length===1?'':'s'} logged</div></div><div class="pad">`;
+  let h = `<div class="header"><h1>History</h1><div class="sub">${hist.length} workout${hist.length===1?'':'s'} logged</div></div><div class="pad">`;
   h += `<div class="seg">
     <button class="${state.histTab==='workouts'?'active':''}" onclick="setHistTab('workouts')">Workouts</button>
     <button class="${state.histTab==='progress'?'active':''}" onclick="setHistTab('progress')">Progress</button>
   </div>`;
   if(!hist.length){
-    h += `<div class="empty"><span class="big">${ico('inbox')}</span>No sessions logged yet.<br>Start a workout from the Today tab and it'll show up here.</div></div>`;
+    h += `<div class="empty"><span class="big">${ico('inbox')}</span>No workouts logged yet.<br>Start one from the Today tab and it'll show up here.</div></div>`;
     return h;
   }
   h += state.histTab==='workouts' ? renderWorkoutsList(hist) : renderProgress();
@@ -3001,39 +2974,35 @@ function renderHistory(){
   return h;
 }
 function renderWorkoutsList(hist){
-  let h = '';
+  const month = s => fmtDate(s.date,{month:'long',year:'numeric'});
+  const counts = {}; hist.forEach(s=>{ counts[month(s)] = (counts[month(s)]||0)+1; });
+  const current = (activeRoutine()||{}).name;
+  let h = '', m = null;
   hist.slice().reverse().forEach(s=>{
-    const exNames = Object.keys(s.exercises);
-    const totalSets = Object.values(s.exercises).reduce((a,arr)=>a+arr.filter(Boolean).length,0);
-    const totalVol = Object.entries(s.exercises).reduce((a,[nm,arr])=>{
-      const mult = sessMult(s, nm);   // reflects dumbbell mode + 1×/2× count
-      return a + mult*arr.filter(Boolean).reduce((b,x)=>b+(+x.w||0)*(+x.reps||0),0);
-    },0);
-    h += `<div class="wk-card" onclick="openSession('${s.date}')">
+    if(month(s)!==m){ m = month(s); h += `<div class="sec-label">${m}<span>${counts[m]} workout${counts[m]===1?'':'s'}</span></div>`; }
+    const st = sessStats(s);
+    const names = Object.keys(s.exercises), show = names.length>5 ? 4 : names.length;
+    h += `<button class="wk-card" onclick="openSession('${s.date}')">
       <div class="wk-top">
-        <div>
-          <div class="wk-day" style="color:${histDayColor(s)}">${sessLabel(s)}</div>
-          <div class="wk-date">${fmtDate(s.date,{weekday:'short',month:'short',day:'numeric',year:'numeric'})}</div>
-          ${s.routine?`<div class="wk-routine">${esc(s.routine)}</div>`:''}
+        ${badgeHTML(s.day, histDayColor(s))}
+        <div class="rt">
+          <div class="wk-day">${sessLabel(s)}</div>
+          <div class="wk-date">${fmtDate(s.date,{weekday:'short',month:'short',day:'numeric'})}${s.routine && s.routine!==current?' · '+esc(s.routine):''}</div>
         </div>
-        <div class="wk-stats"><b>${totalSets}</b> sets<br>${totalVol?Math.round(totalVol).toLocaleString()+' kg vol':exNames.length+' ex'}</div>
+        <div class="rv"><b>${st.sets} set${st.sets===1?'':'s'}</b>${st.vol?st.vol.toLocaleString()+' kg':''}</div>
       </div>
-      <div class="wk-exlist">${exNames.slice(0,6).map(n=>`<span class="wk-chip">${esc(n)}</span>`).join('')}${exNames.length>6?`<span class="wk-chip">+${exNames.length-6}</span>`:''}</div>
-    </div>`;
+      <div class="wk-exlist">${names.slice(0,show).map(n=>`<div class="wk-ex"><span>${s.exercises[n].filter(Boolean).length} × ${esc(n)}</span><span>${esc(bestSetTxt(n, s.exercises[n]))}</span></div>`).join('')}${names.length>show?`<div class="wk-more">${names.length-show} more</div>`:''}</div>
+    </button>`;
   });
   return h;
 }
 function renderSessionDetail(){
   const s = getHistory().find(x=>x.date===state.openSession);
   if(!s){ state.openSession=null; return renderHistory(); }
-  const accent = histDayColor(s);
-  let h = `<div style="--accent:${accent}">
-    <div class="sess-head">
-      <button class="back" onclick="closeSession()">${ico('left','ic-sm')}History</button>
-      <h2 style="color:${accent}">${sessLabel(s)}</h2>
-      <div class="muscles">${fmtDate(s.date,{weekday:'long',month:'long',day:'numeric',year:'numeric'})} · ${new Date(s.date).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}${s.routine?' · '+esc(s.routine):''}</div>
-    </div>
-    <div class="pad">`;
+  const st = sessStats(s);
+  let h = headHTML('closeSession()', sessLabel(s), fmtDate(s.date,{weekday:'short',month:'short',day:'numeric',year:'numeric'})+' · '+new Date(s.date).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}), badgeHTML(s.day, histDayColor(s), 'sm'));
+  h += `<div><div class="pad" style="padding-top:6px">
+    <div class="panel"><div class="stats">${statHTML(st.sets,'sets')}${statHTML(st.vol.toLocaleString(),'volume','kg')}${statHTML(st.ex,st.ex===1?'exercise':'exercises')}</div>${s.routine?`<p style="margin-top:12px">${esc(s.routine)}</p>`:''}</div>`;
   const dd = getDay(s.day);
   const order = dd ? dd.exercises.map(e=>e.name) : [];
   const names = Object.keys(s.exercises).sort((a,b)=>{
@@ -3047,10 +3016,10 @@ function renderSessionDetail(){
     const mult = sessMult(s, name);
     const top = Math.max(...sets.filter(Boolean).map(x=>setMetric(track,x,mult)), 0);
     const topLabel = track==='weight'
-      ? ('top '+top+'kg'+(mult>1?' (×'+mult+')':''))
+      ? ('top '+top+' kg'+(mult>1?' (×'+mult+')':''))
       : track==='interval' ? (top+' rounds') : track==='time' ? ('best '+fmtTime(top)) : ('top '+top+' reps');
     h += `<div class="det-ex">
-      <h3>${esc(name)}<span style="font-size:12px;color:var(--muted);font-weight:500">${topLabel}</span></h3>`;
+      <h3>${esc(name)}<span>${topLabel}</span></h3>`;
     const dNote = s.notes && s.notes[name];
     if(dNote) h += `<div class="note-preview">${esc(dNote)}</div>`;
     sets.forEach((st,idx)=>{
@@ -3065,10 +3034,10 @@ function renderSessionDetail(){
         fields = `<input class="dinput" id="hn_${skey}_${idx}" type="number" inputmode="numeric" value="${st.rounds}" onchange="saveHistEdit(${dq})"><span class="dunit">rds</span>`;
       } else {
         fields = `<input class="dinput" id="hw_${skey}_${idx}" type="number" inputmode="decimal" value="${st.w}" onchange="saveHistEdit(${dq})"><span class="dunit">kg</span>
-        <input class="dinput" id="hr_${skey}_${idx}" type="number" inputmode="numeric" value="${st.reps}" onchange="saveHistEdit(${dq})"><span class="dunit">×</span>`;
+        <input class="dinput" id="hr_${skey}_${idx}" type="number" inputmode="numeric" value="${st.reps}" onchange="saveHistEdit(${dq})"><span class="dunit">reps</span>`;
       }
       h += `<div class="det-set"><div class="di">${idx+1}</div>${fields}
-        <button class="ddel" onclick="deleteHistorySet('${state.openSession}','${sq(name)}',${idx})" title="Delete set">${ico('x','ic-sm')}</button></div>`;
+        <button class="ddel" onclick="deleteHistorySet('${state.openSession}','${sq(name)}',${idx})" aria-label="Delete set ${idx+1}">${ico('x','ic-sm')}</button></div>`;
     });
     if(track!=='interval') h += `<button class="det-add" onclick="addHistorySet('${state.openSession}','${sq(name)}')">${ico('plus','ic-xs')}<span>Add set</span></button>`;
     h += `</div>`;
@@ -3089,83 +3058,111 @@ function saveHistEdit(date, name, idx, skey, track){
 }
 
 function renderProgress(){
-  const allEx = allExerciseNames();
   let h = '', shown = 0;
-  allEx.forEach(name=>{
+  allExerciseNames().forEach(name=>{
     const hist = exHistory(name);
     if(!hist.length) return;
     shown++;
     const track = trackForName(name);
     const pr = prFor(name);
-    const accent = exColor(name);
-    const max = Math.max(...hist.map(x=>x.top),1);
     const last = hist[hist.length-1].top;
     const prev = hist.length>1 ? hist[hist.length-2].top : null;
     const fmtV = v => track==='time' ? fmtTime(v) : String(Math.round(v*10)/10);
-    let trend='', tcls='flat';
+    let trend='';
     if(prev!==null){
-      if(last>prev){ trend=ico('up','ic-xs')+'+'+fmtV(last-prev); tcls='up'; }
-      else if(last<prev){ trend=ico('dn','ic-xs')+fmtV(last-prev); tcls='down'; }
-      else { trend=ico('minus','ic-xs')+'even'; tcls='flat'; }
+      if(last>prev) trend = `<span class="trend up">${ico('up','ic-xs')}${fmtV(last-prev)}</span>`;
+      else if(last<prev) trend = `<span class="trend down">${ico('dn','ic-xs')}${fmtV(prev-last)}</span>`;
+      else trend = 'no change';
     }
-    const prUnit = track==='weight'?'PR kg':track==='reps'?'PR reps':track==='time'?'best':'PR rounds';
-    h += `<div class="prog-ex" style="--accent:${accent}">
+    h += `<div class="prog-ex">
       <div class="prog-head">
         <div><h3>${esc(name)}</h3>
-          <div class="prog-sub">${hist.length} session${hist.length===1?'':'s'} · last ${fmtDate(hist[hist.length-1].date)} ${trend?`· <span class="trend ${tcls}">${trend}</span>`:''}</div>
-        </div>
-        <div class="prog-pr"><div class="v">${fmtV(pr)}</div><div class="l">${ico('trophy','ic-xs')}${prUnit}</div></div>
+          <div class="prog-sub">Last ${fmtDate(hist[hist.length-1].date)}${trend?' · '+trend:''}</div></div>
+        <div class="prog-pr"><div class="v">${esc(fmtMetric(track, track==='time'?pr:Math.round(pr*10)/10))}</div><div class="l">${ico('trophy','ic-xs')}${track==='weight'?'PR':'Best'}</div></div>
       </div>
-      <div class="spark">`;
-    hist.forEach(pt=>{
-      const pctH = (pt.top/max)*100;
-      const best = pt.top===pr && pr>0;
-      h += `<div class="spark-col">
-        <div class="spark-bar ${best?'best':''}" style="height:${Math.max(pctH,8)}%"><span class="v">${fmtV(pt.top)}</span></div>
-        <div class="spark-date">${fmtDate(pt.date)}</div>
-      </div>`;
-    });
-    h += `</div></div>`;
+      ${hist.length>1 ? chartHTML(name, hist, fmtV, metricUnit(track)) : ''}
+    </div>`;
   });
-  if(!shown) h += `<div class="empty"><span class="big">${ico('trending')}</span>No weighted exercises logged yet.</div>`;
+  if(!shown) h += `<div class="empty"><span class="big">${ico('trending')}</span>No exercises logged yet.</div>`;
   return h;
+}
+// Best set per session as a line over real time (last 10 sessions). Touch or
+// hover anywhere on it to read the nearest session.
+function chartHTML(name, hist, fmtV, unit){
+  const W = 340, top = 14, bot = 84, x0 = 6, x1 = W-46;
+  const t = hist.map(p=>+new Date(p.date)), lo = Math.min(...hist.map(p=>p.top)), hi = Math.max(...hist.map(p=>p.top));
+  const X = i => t[t.length-1]===t[0] ? x1 : x0 + (x1-x0)*(t[i]-t[0])/(t[t.length-1]-t[0]);
+  const Y = v => hi===lo ? (top+bot)/2 : bot - (bot-top)*(v-lo)/(hi-lo);
+  const pts = hist.map((p,i)=>({ x:+X(i).toFixed(1), y:+Y(p.top).toFixed(1), l: fmtDate(p.date)+' · '+fmtV(p.top)+(unit?' '+unit:'') }));
+  const grid = (hi===lo ? [hi] : [hi,lo]).map(v=>`<line class="grid" x1="0" x2="${x1+6}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${W}" y="${Y(v)+4}" text-anchor="end">${fmtV(v)}</text>`).join('');
+  const end = pts[pts.length-1];
+  return `<div class="chart" data-w="${W}" data-pts="${esc(JSON.stringify(pts))}" onpointerdown="chartRead(event,this)" onpointermove="chartRead(event,this)" onpointerleave="chartClear(this)">
+    <svg viewBox="0 0 ${W} 110" role="img" aria-label="${esc(name)}, best set per workout: ${esc(pts.map(p=>p.l).join('; '))}">
+      ${grid}
+      <polyline class="ln" points="${pts.map(p=>p.x+','+p.y).join(' ')}"/>
+      <line class="cross" y1="${top-8}" y2="${bot+8}" visibility="hidden"/>
+      <circle class="pt" cx="${end.x}" cy="${end.y}" r="5"/>
+      <text x="0" y="107">${fmtDate(hist[0].date)}</text><text x="${x1+6}" y="107" text-anchor="end">${fmtDate(hist[hist.length-1].date)}</text>
+    </svg><div class="tip" hidden></div></div>`;
+}
+function chartMark(el, p, on){
+  const c = el.querySelector('.pt'), l = el.querySelector('.cross');
+  c.setAttribute('cx', p.x); c.setAttribute('cy', p.y);
+  l.setAttribute('x1', p.x); l.setAttribute('x2', p.x); l.setAttribute('visibility', on?'visible':'hidden');
+}
+function chartRead(ev, el){
+  const pts = JSON.parse(el.dataset.pts), r = el.getBoundingClientRect(), k = r.width / +el.dataset.w;
+  const x = (ev.clientX - r.left)/k;
+  const p = pts.reduce((a,b)=>Math.abs(b.x-x)<Math.abs(a.x-x)?b:a);
+  chartMark(el, p, true);
+  const tip = el.querySelector('.tip'); tip.hidden = false; tip.textContent = p.l;
+  const half = tip.offsetWidth/2;
+  tip.style.left = Math.max(half, Math.min(r.width-half, p.x*k))+'px';
+}
+function chartClear(el){
+  const pts = JSON.parse(el.dataset.pts);
+  chartMark(el, pts[pts.length-1], false); el.querySelector('.tip').hidden = true;
 }
 
 // ----------------- PROGRAMME INFO -----------------
 function renderProgramInfo(){
   const r = activeRoutine();
   const exTotal = r.days.reduce((a,d)=>a+d.exercises.length,0);
-  let h = `<div class="header"><h1>Programme</h1><div class="sub">Balance, schedule & routine management</div></div><div class="pad">`;
-  h += `<div class="sec-label">Weekly Volume Balance</div>`;
-  h += `<div class="info-card">${renderVolumeBalance()}</div>`;
-  h += `<div class="sec-label" style="margin-top:22px">Schedule</div>`;
-  [['3-Day Week','Tue: A · Wed: B · Fri: C'],['2-Day (even weeks)','A + C'],['2-Day (odd weeks)','B + C'],['Time-crunched','Express X1 + X2']].forEach(s=>{
-    h += `<div class="info-card" style="padding:12px 14px"><h4 style="margin-bottom:3px">${s[0]}</h4><p>${s[1]}</p></div>`;
-  });
-  h += `<div class="sec-label" style="margin-top:22px">Routine</div>
-    <div class="info-card">
+  let h = `<div class="header"><h1>Programme</h1></div><div class="pad">`;
+  h += `<div class="panel">
       <h4>${esc(r.name)}</h4>
-      <p>${r.days.length} day${r.days.length===1?'':'s'} · ${exTotal} exercise${exTotal===1?'':'s'} · active</p>
-      <button class="backup-btn" style="margin-top:14px;width:100%" onclick="goRoutines()">Manage routines</button>
+      <p>${r.days.length} day${r.days.length===1?'':'s'} · ${exTotal} exercise${exTotal===1?'':'s'}</p>
+      <div class="rt-days">${r.days.map(d=>badgeHTML(d.code, d.color, 'sm')).join('')}</div>
+      <button class="btn primary" style="margin-top:14px;width:100%" onclick="goRoutines()">Manage routines</button>
     </div>`;
+  h += `<div class="sec-label">Weekly volume</div><div class="panel">${renderVolumeBalance()}</div>`;
+  h += `<div class="sec-label">Schedule</div><div class="rows">`;
+  [['3-day week','Tue: A · Wed: B · Fri: C'],['2-day, even weeks','A + C'],['2-day, odd weeks','B + C'],['Short on time','Express X1 + X2']].forEach(s=>{
+    h += `<div class="row plain"><div class="rt r1">${s[0]}</div><div class="rv">${s[1]}</div></div>`;
+  });
+  h += `</div>`;
 
-  const dbOn = getSetting('dbSnap', true);
-  h += `<div class="sec-label" style="margin-top:22px">Settings</div>
-    <div class="info-card">
+  const dbOn = getSetting('dbSnap', true), theme = getSetting('theme', 'system');
+  h += `<div class="sec-label">Settings</div>
+    <div class="panel">
+      <div class="si-t">Appearance</div>
+      <div class="seg">${[['system','System'],['light','Light'],['dark','Dark']].map(([v,l])=>`<button class="${theme===v?'active':''}" aria-pressed="${theme===v}" onclick="setTheme('${v}')">${l}</button>`).join('')}</div>
+    </div>
+    <div class="panel">
       <div class="set-item">
         <div style="flex:1">
           <div class="si-t">Dumbbell stack snapping</div>
-          <div class="si-d">Snap weights to your adjustable dumbbell increments. Off = standard 2.5&nbsp;kg steps. Either way, tap “Other…” in a picker to type any number.</div>
+          <div class="si-d">Step through your adjustable dumbbell's weights. Off uses 2.5&nbsp;kg steps. Tap a weight and choose “Other…” to type any number.</div>
         </div>
-        <button class="switch ${dbOn?'on':''}" role="switch" aria-checked="${dbOn}" onclick="toggleSetting('dbSnap', true)"></button>
+        <button class="switch ${dbOn?'on':''}" role="switch" aria-label="Dumbbell stack snapping" aria-checked="${dbOn}" onclick="toggleSetting('dbSnap', true)"></button>
       </div>
     </div>`;
 
   const sessCount = getHistory().length;
-  h += `<div class="sec-label" style="margin-top:22px">Backup & Restore</div>
-    <div class="info-card">
-      <p style="margin-bottom:14px">Stored on this device only. Full backups include both routines and history. Import merges without creating duplicates.</p>
-      <div style="display:flex;gap:10px">
+  h += `<div class="sec-label">Backup</div>
+    <div class="panel">
+      <p style="margin:0 0 14px">Your data is stored on this device only. A backup includes routines and history, and importing one never creates duplicates.</p>
+      <div class="btn-pair">
         <button class="backup-btn" onclick="exportData()">${ico('download','ic-sm')}<span>Export all (${sessCount})</span></button>
         <button class="backup-btn" onclick="document.getElementById('importFile').click()">${ico('upload','ic-sm')}<span>Import</span></button>
       </div>
@@ -3178,16 +3175,15 @@ function renderProgramInfo(){
 function renderVolumeBalance(){
   const { planned, actual } = computeVolume();
   const groups = [...new Set([...Object.keys(planned), ...Object.keys(actual)])];
-  if(!groups.length) return `<p class="prog-sub" style="font-size:13px">Add exercises to your routine to see its volume balance.</p>`;
+  if(!groups.length) return `<p style="margin:0">Add exercises to your routine to see its volume balance.</p>`;
   const max = Math.max(1, ...groups.map(g=>Math.max(planned[g]||0, actual[g]||0)));
   groups.sort((a,b)=> (planned[b]||0)-(planned[a]||0) || (actual[b]||0)-(actual[a]||0) || a.localeCompare(b));
-  let h = `<div class="vol-legend"><span><i class="vdot plan"></i>Planned · ${esc(activeRoutine().name)}</span><span><i class="vdot act"></i>Logged · last 7 days</span></div>`;
+  let h = `<div class="vol-legend"><span><i class="vdot done"></i>Logged, last 7 days</span><span><i class="vdot"></i>Planned</span></div>`;
   groups.forEach(g=>{
-    const p = planned[g]||0, a = actual[g]||0, col = muscleColor(g);
+    const p = planned[g]||0, a = actual[g]||0;
     h += `<div class="vol-row">
-      <div class="vol-head"><span class="vol-name">${esc(g)}</span><span class="vol-note">${p} planned · <b style="color:${a?col:'var(--dim)'}">${a} done</b></span></div>
-      <div class="vol-track"><div class="vol-fill" style="width:${Math.round(p/max*100)}%;background:${col}"></div></div>
-      <div class="vol-track act"><div class="vol-fill" style="width:${Math.round(a/max*100)}%;background:${col}"></div></div>
+      <div class="vol-head"><span class="vol-name">${esc(g)}</span><span class="vol-note"><b>${a}</b> of ${p} sets</span></div>
+      <div class="vol-track"><i style="width:${(p/max*100).toFixed(1)}%"></i><i class="done" style="width:${(a/max*100).toFixed(1)}%"></i></div>
     </div>`;
   });
   h += `<p class="vol-foot">Muscle is inferred from each exercise's name, so it's approximate.</p>`;
@@ -3197,14 +3193,15 @@ function renderVolumeBalance(){
 // ----------------- ROUTINE MANAGER -----------------
 function renderRoutinesList(){
   const rs = getRoutines(); const activeId = getActiveId();
-  let h = `<div class="sess-head"><button class="back" onclick="goProgInfo()">${ico('left','ic-sm')}Programme</button><div class="sess-headrow"><div class="st"><h2>Routines</h2><div class="muscles">Switch, edit or build a routine</div></div></div></div><div class="pad">`;
+  let h = headHTML('goProgInfo()', 'Routines', 'Switch, edit or build a routine') + `<div class="pad" style="padding-top:6px">`;
   rs.forEach(r=>{
     const exTotal = r.days.reduce((a,d)=>a+d.exercises.length,0);
     const expCount = r.days.filter(d=>d.express).length;
     const isActive = r.id===activeId;
     h += `<div class="rt-card ${isActive?'active':''}">
-      <div class="rt-name">${esc(r.name)} ${isActive?'<span class="rt-badge">ACTIVE</span>':''}</div>
-      <div class="rt-meta">${r.days.length} day${r.days.length===1?'':'s'}${expCount?' ('+expCount+' express)':''} · ${exTotal} exercise${exTotal===1?'':'s'} · ${r.days.map(d=>d.code).join(' ')}</div>
+      <div class="rt-name">${esc(r.name)} ${isActive?'<span class="rt-badge">Active</span>':''}</div>
+      <div class="rt-meta">${r.days.length} day${r.days.length===1?'':'s'}${expCount?' ('+expCount+' express)':''} · ${exTotal} exercise${exTotal===1?'':'s'}</div>
+      <div class="rt-days">${r.days.map(d=>badgeHTML(d.code, d.color, 'sm')).join('')}</div>
       <div class="rt-actions">
         ${isActive?'':`<button class="rt-btn primary" onclick="activateRoutine('${r.id}')">Use this</button>`}
         <button class="rt-btn" onclick="editRoutine('${r.id}')">Edit</button>
@@ -3214,12 +3211,12 @@ function renderRoutinesList(){
     </div>`;
   });
   h += `<button class="add-block" onclick="newRoutine()">${ico('plus','ic-sm')}<span>New routine</span></button>`;
-  h += `<div style="display:flex;gap:10px;margin-bottom:12px">
+  h += `<div class="btn-pair" style="margin-bottom:12px">
       <button class="backup-btn" onclick="exportRoutines()">${ico('download','ic-sm')}<span>Export</span></button>
       <button class="backup-btn" onclick="document.getElementById('importRoutineFile').click()">${ico('upload','ic-sm')}<span>Import</span></button>
     </div>
     <input type="file" id="importRoutineFile" accept="application/json,.json" style="display:none" onchange="importRoutines(this)">`;
-  h += `<p style="font-size:12px;color:var(--dim);line-height:1.6;margin-top:4px">Importing adds routines without touching history or your existing routines. Grab <b>routine-template.json</b> from the repo to build one by hand. Exercises that share a name across routines keep one continuous progress chart and PR.</p>`;
+  h += `<p style="font-size:13px;color:var(--muted);line-height:1.55;padding:4px">Importing adds routines without touching history or your existing routines. Grab <b>routine-template.json</b> from the repo to build one by hand. Exercises that share a name across routines keep one continuous progress chart and PR.</p>`;
   h += `</div>`;
   return h;
 }
@@ -3227,26 +3224,24 @@ function renderRoutinesList(){
 function renderRoutineEditor(){
   const r = routineById(state.editId);
   if(!r){ return renderRoutinesList(); }
-  let h = `<div class="sess-head"><button class="back" onclick="backFromEdit()">${ico('left','ic-sm')}Routines</button><div class="sess-headrow"><div class="st"><h2>Edit Routine</h2></div></div></div><div class="pad">`;
+  let h = headHTML('backFromEdit()', 'Edit routine') + `<div class="pad" style="padding-top:6px">`;
   h += `<div class="ed-field"><label>Routine name</label>
     <input class="ed-input" id="rt_name_${r.id}" value="${esc(r.name)}" onchange="renameRoutine('${r.id}')"></div>`;
 
   r.days.forEach(d=>{
     const open = state.editDayOpen===d.code;
     h += `<div class="day-edit">
-      <div class="day-edit-head">
-        <div class="day-code" style="background:${d.color}">${esc(d.code)}</div>
-        <div style="flex:1" onclick="toggleEditDay('${d.code}')">
-          <div style="font-weight:700;font-size:15px">${esc(d.focus||'Untitled day')}${d.express?'<span class="express-tag">EXPRESS</span>':''}</div>
-          <div style="font-size:12px;color:var(--muted)">${d.exercises.length} exercise${d.exercises.length===1?'':'s'}</div>
-        </div>
-        <span class="chev" style="transform:rotate(${open?'90':'0'}deg)" onclick="toggleEditDay('${d.code}')">${ico('right','ic-sm')}</span>
-      </div>`;
+      <button class="day-edit-head" onclick="toggleEditDay('${d.code}')" aria-expanded="${open}">
+        ${badgeHTML(d.code, d.color)}
+        <div style="flex:1;min-width:0"><div class="wk-day">${esc(d.focus||'Untitled day')}${d.express?'<span class="tag">Express</span>':''}</div>
+          <div class="wk-date">${d.exercises.length} exercise${d.exercises.length===1?'':'s'}</div></div>
+        <span class="chev" style="transform:rotate(${open?'180':'0'}deg)">${ico('down','ic-sm')}</span>
+      </button>`;
     if(open){
       h += `<div class="day-edit-body">
         <div class="ed-row">
           <div class="ed-field"><label>Focus / name</label><input class="ed-input" id="day_focus_${d.code}" value="${esc(d.focus)}" onchange="editDayField('${r.id}','${d.code}','focus')"></div>
-          <div class="ed-field" style="flex:0 0 110px"><label>Duration</label><input class="ed-input" id="day_duration_${d.code}" value="${esc(d.duration)}" placeholder="~45 min" onchange="editDayField('${r.id}','${d.code}','duration')"></div>
+          <div class="ed-field fix"><label>Duration</label><input class="ed-input" id="day_duration_${d.code}" value="${esc(d.duration)}" placeholder="~45 min" onchange="editDayField('${r.id}','${d.code}','duration')"></div>
         </div>
         <div class="ed-field"><label>Muscles (subtitle)</label><input class="ed-input" id="day_muscles_${d.code}" value="${esc(d.muscles)}" placeholder="Chest · Triceps…" onchange="editDayField('${r.id}','${d.code}','muscles')"></div>
         <div class="ed-field"><label>Type</label><div style="display:flex;gap:8px">
@@ -3254,7 +3249,7 @@ function renderRoutineEditor(){
           <button class="seg-btn ${d.express?'on':''}" onclick="setDayExpress('${r.id}','${d.code}',true)">Express</button>
         </div></div>
         <div class="ed-field"><label>Colour</label><div class="swatch-row">`;
-      DAY_PALETTE.forEach(c=>{ h += `<button class="swatch ${d.color===c?'sel':''}" style="background:${c}" onclick="setDayColor('${r.id}','${d.code}','${c}')"></button>`; });
+      DAY_PALETTE.forEach(c=>{ h += `<button class="swatch ${d.color===c?'sel':''}" style="background:${c}" aria-label="Colour ${c}" onclick="setDayColor('${r.id}','${d.code}','${c}')"></button>`; });
       h += `</div></div>`;
 
       d.exercises.forEach((ex,idx)=>{
@@ -3263,13 +3258,13 @@ function renderRoutineEditor(){
         } else {
           h += `<div class="ex-edit-row">
             <div class="eei" onclick="openExForm('${d.code}',${idx})">
-              <div class="een">${esc(ex.name)}${ex.superset?'<span class="ss-tag" style="--accent:'+d.color+'">SS</span>':''}</div>
-              <div class="ees">${ex.sets} × ${esc(ex.reps)} · ${restTxt(ex.rest)} rest${ex.superset?' · w/ '+esc(ex.superset):''}</div>
+              <div class="een">${esc(ex.name)}${ex.superset?'<span class="ss-tag">Superset</span>':''}</div>
+              <div class="ees">${ex.sets} × ${esc(ex.reps)} · ${restTxt(ex.rest)} rest${ex.superset?' · with '+esc(ex.superset):''}</div>
             </div>
-            <button class="icon-btn" title="Swap for a same-muscle exercise" onclick="openLibrary({mode:'swapEdit',routineId:'${r.id}',code:'${d.code}',idx:${idx},origName:'${sq(ex.name)}',muscle:'${sq(muscleOfEx(ex))}'})">${ico('swap','ic-sm')}</button>
-            <button class="icon-btn" title="Move up" onclick="moveExercise('${r.id}','${d.code}',${idx},-1)">${ico('up','ic-sm')}</button>
-            <button class="icon-btn" title="Move down" onclick="moveExercise('${r.id}','${d.code}',${idx},1)">${ico('dn','ic-sm')}</button>
-            <button class="icon-btn" title="Remove" onclick="deleteExercise('${r.id}','${d.code}',${idx})" style="color:var(--danger)">${ico('trash','ic-sm')}</button>
+            <button class="icon-btn" title="Swap for a same-muscle exercise" aria-label="Swap" onclick="openLibrary({mode:'swapEdit',routineId:'${r.id}',code:'${d.code}',idx:${idx},origName:'${sq(ex.name)}',muscle:'${sq(muscleOfEx(ex))}'})">${ico('swap','ic-sm')}</button>
+            <button class="icon-btn" title="Move up" aria-label="Move up" onclick="moveExercise('${r.id}','${d.code}',${idx},-1)">${ico('up','ic-sm')}</button>
+            <button class="icon-btn" title="Move down" aria-label="Move down" onclick="moveExercise('${r.id}','${d.code}',${idx},1)">${ico('dn','ic-sm')}</button>
+            <button class="icon-btn" title="Remove" aria-label="Remove" onclick="deleteExercise('${r.id}','${d.code}',${idx})" style="color:var(--danger)">${ico('trash','ic-sm')}</button>
           </div>`;
         }
       });
@@ -3281,13 +3276,13 @@ function renderRoutineEditor(){
           <button class="det-add" style="margin:0;flex:1" onclick="openExForm('${d.code}',null)">${ico('plus','ic-sm')}<span>Custom</span></button>
         </div>`;
       }
-      h += `<div class="det-actions"><button class="danger-btn" onclick="deleteDay('${r.id}','${d.code}')">Remove ${d.code}</button></div>`;
+      h += `<div class="det-actions"><button class="danger-btn" onclick="deleteDay('${r.id}','${d.code}')">Remove day ${d.code}</button></div>`;
       h += `</div>`;
     }
     h += `</div>`;
   });
 
-  h += `<div style="display:flex;gap:10px;margin-bottom:12px">
+  h += `<div class="btn-pair" style="margin-bottom:12px">
     <button class="add-block" style="margin:0" onclick="addDay('${r.id}',false)">${ico('plus','ic-sm')}<span>Add day</span></button>
     <button class="add-block" style="margin:0" onclick="addDay('${r.id}',true)">${ico('zap','ic-sm')}<span>Add express</span></button>
   </div>`;
@@ -3319,17 +3314,17 @@ function renderExForm(r, d, ex, idx){
     typeFields = `<div class="ed-row">
       <div class="ed-field"><label>Sets</label><input class="ed-input" id="ef_sets" type="number" inputmode="numeric" value="${src.sets!=null?src.sets:(ex&&ex.sets||3)}"></div>
       <div class="ed-field"><label>Duration (sec)</label><input class="ed-input" id="ef_work" type="number" inputmode="numeric" value="${src.workSec!=null?src.workSec:(ex&&ex.workSec||60)}"></div>
-      <div class="ed-field" style="flex:0 0 90px"><label>Rest (s)</label><input class="ed-input" id="ef_rest" type="number" inputmode="numeric" value="${src.rest!=null?src.rest:(ex&&ex.rest!=null?ex.rest:45)}"></div>
+      <div class="ed-field fix s"><label>Rest (s)</label><input class="ed-input" id="ef_rest" type="number" inputmode="numeric" value="${src.rest!=null?src.rest:(ex&&ex.rest!=null?ex.rest:45)}"></div>
     </div>`;
   } else {
     typeFields = `<div class="ed-row">
       <div class="ed-field"><label>Sets</label><input class="ed-input" id="ef_sets" type="number" inputmode="numeric" value="${src.sets!=null?src.sets:(ex&&ex.sets||3)}"></div>
       <div class="ed-field"><label>Reps</label><input class="ed-input" id="ef_reps" value="${esc(src.reps!=null?src.reps:(ex&&ex.reps||'10'))}" placeholder="8–10"></div>
-      <div class="ed-field" style="flex:0 0 90px"><label>Rest (s)</label><input class="ed-input" id="ef_rest" type="number" inputmode="numeric" value="${src.rest!=null?src.rest:(ex&&ex.rest!=null?ex.rest:60)}"></div>
+      <div class="ed-field fix s"><label>Rest (s)</label><input class="ed-input" id="ef_rest" type="number" inputmode="numeric" value="${src.rest!=null?src.rest:(ex&&ex.rest!=null?ex.rest:60)}"></div>
     </div>`;
   }
   const showEquip = (track==='weight'||track==='reps');
-  return `<div style="background:var(--card2);border:1px solid var(--accent,#444);border-radius:11px;padding:14px;margin:8px 0;--accent:${d.color}">
+  return `<div class="ex-form">
     <div class="ed-field"><label>Exercise name</label>
       <input class="ed-input" id="ef_name" list="exNames" value="${esc(src.name||'')}" placeholder="e.g. Barbell Squat" autocomplete="off"></div>
     <div class="ed-field"><label>Tracking type</label>
@@ -3353,13 +3348,8 @@ function renderExForm(r, d, ex, idx){
 
 function renderNav(){
   const tabs = [['today','dumbbell','Today'],['history','trending','History'],['program','clipboard','Programme']];
-  let h = `<div class="nav">`;
-  tabs.forEach(t=>{
-    h += `<button class="${state.tab===t[0]?'active':''}" onclick="setTab('${t[0]}')">
-      <span class="ico">${ico(t[1])}</span>${t[2]}</button>`;
-  });
-  h += `</div>`;
-  return h;
+  return `<nav class="nav">` + tabs.map(t=>`<button class="${state.tab===t[0]?'active':''}" ${state.tab===t[0]?'aria-current="page"':''} onclick="setTab('${t[0]}')">
+      <span class="ico">${ico(t[1])}</span>${t[2]}</button>`).join('') + `</nav>`;
 }
 
 // ================================================================
